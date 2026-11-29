@@ -168,54 +168,61 @@ export const ops = {
     next.entities = { ...next.entities, [id]: Object.keys(entry).some((k) => k !== 'text') ? entry : entry.text };
     return next;
   },
-  // Narrative blocks from the web's narrative_blocks table: the table wins. A known node gets its text (content),
-  // why (dj_notes), published flag, active flag (is_active), actions (action_selector) and characters (narrative_blocks_to_characters, as character ids); a node only in the table is added
-  // to the entities (ops.track puts it on its characters' pages).
-  // A title is kept only when it differs from the one the id gives. Returns the counts for the toolbar.
+  // Narrative blocks from the web's narrative_blocks table, added only: the JSON wins, since blocks are designed here.
+  // A node only in the table is added to the entities with its text (content), why (dj_notes), published flag, active
+  // flag (is_active), actions (action_selector) and characters (narrative_blocks_to_characters, as character ids);
+  // ops.track puts it on its characters' pages. A known node only gets the fields it lacks (an empty text counts as
+  // lacking), and its `active` flag: the web's run-time state, which the deck never designs.
+  // A title is added only when it differs from the one the id gives. Returns the counts for the toolbar.
   sync: (raw, blocks) => {
-    let next = clone(raw);
+    const next = clone(raw);
+    next.entities ??= {};
     const counts = { updated: 0, added: 0, unchanged: 0 };
     for (const b of blocks) {
       const id = b.node_id;
       if (typeof id !== 'string' || !ID.test(id)) continue;
-      const old = next.entities?.[id];
-      const base = old && typeof old === 'object' ? old : old !== undefined ? { text: old } : {};
-      const { title: _, ...rest } = base;
       const published = b.published !== false;
-      const value = { ...rest, text: b.content ?? '', why: b.dj_notes || undefined, published, status: published ? 'published' : 'draft', active: b.is_active === true };
-      if (b.title && b.title !== titleOf(id)) value.title = b.title;
-      if (value.why === undefined) delete value.why;
       const actions = cleanActions(b.action_selector);
-      if (actions.length) value.actions = actions;
-      else delete value.actions;
       const characters = cleanCharacterIds((b.target_characters ?? []).map((c) => c.character_id));
-      delete value.players;
-      if (characters.length) value.characters = characters;
-      else delete value.characters;
+      const web = {
+        text: b.content ?? '', ...(b.dj_notes && { why: b.dj_notes }), published, status: published ? 'published' : 'draft',
+        active: b.is_active === true, ...(b.title && b.title !== titleOf(id) && { title: b.title }),
+        ...(actions.length && { actions }), ...(characters.length && { characters }),
+      };
+      const old = next.entities[id];
       if (old === undefined) {
-        next.entities = { ...next.entities, [id]: value };
+        next.entities[id] = web;
         counts.added++;
-      } else if (JSON.stringify(old) === JSON.stringify(value)) {
-        counts.unchanged++;
-      } else {
+        continue;
+      }
+      const base = typeof old === 'object' && old ? old : { text: old ?? '' };
+      const lacks = (k) => base[k] === undefined || (k === 'text' && base[k] === '');
+      // A block addressed by its legacy `players` emails already has its recipients.
+      const added = Object.fromEntries(Object.entries(web).filter(([k]) => k !== 'active' && lacks(k) && !(k === 'characters' && base.players)));
+      const value = { ...base, ...added, active: web.active };
+      if (JSON.stringify(value) === JSON.stringify(base)) counts.unchanged++;
+      else {
         next.entities[id] = value;
         counts.updated++;
       }
     }
     return { raw: next, counts };
   },
-  // Player choices from the web's player_actions table: one node per row, playerAction.<Block>.<Player>.<option>, linked
-  // from its narrative block ('to'). The table wins on text (option chosen), why (notes), status and props.
-  // A row whose block is not in this file is skipped and counted, so a block sync should run first.
+  // Player choices from the web's player_actions table, added only: one node per row,
+  // playerAction.<Block>.<Player>.<option>, linked from its narrative block ('to', or the older 'tria' if already
+  // there). A known node only gets the fields it lacks. A row whose block is not in this file is skipped and counted,
+  // so a block sync should run first.
   // Returns also `rows`: [{ id, block, characterId }] per synced row, for ops.track.
   syncActions: (raw, actions) => {
-    let next = clone(raw);
+    const next = clone(raw);
+    next.entities ??= {};
+    next.relations ??= [];
     const counts = { updated: 0, added: 0, unchanged: 0, orphan: 0 };
     const rows = [];
     const taken = new Map(); // id -> user_id, so two players with the same name in one block don't collide
     for (const a of actions) {
       const block = a.node_id;
-      if (typeof block !== 'string' || next.entities?.[block] === undefined) {
+      if (typeof block !== 'string' || next.entities[block] === undefined) {
         counts.orphan++;
         continue;
       }
@@ -227,52 +234,39 @@ export const ops = {
       const option = String(a.selected_option_id ?? '').replace(/[^\w-]/g, '_') || `a${a.id}`;
       const id = `${who}.${option}`;
       rows.push({ id, block, characterId: a.character_id ?? null });
-      // A node from before options were in the id (block + player only) becomes this choice's node when it holds this
-      // option, keeping its position and relations.
-      const legacy = next.entities[who];
-      let renamed = false;
-      if (legacy !== undefined && next.entities[id] === undefined) {
-        const held = (legacy?.props ?? []).find(([k]) => k === 'Opció')?.[1];
-        if (!held || held === a.selected_option_id) {
-          next = ops.rename(next, who, id);
-          renamed = true;
-        }
-      }
-      const old = next.entities[id];
-      const base = old && typeof old === 'object' ? old : {};
       const props = [['Jugador', a.user_name], ['Personatge', a.character_name], ['Tirada', a.dice_roll], ['Opció', a.selected_option_id]]
         .filter(([, v]) => v);
-      const value = { ...base, text: a.selected_option_text ?? '', status: 'published', props };
-      if (a.notes) value.why = a.notes;
-      else delete value.why;
-      // The link used to be labelled 'tria': that one becomes 'to'.
-      const rel = [block, id, 'to'];
-      const before = (next.relations ?? []).length;
-      next.relations = (next.relations ?? []).filter((r) => !sameRel(r, [block, id, 'tria']));
-      const relabelled = next.relations.length !== before;
-      const linked = !relabelled && next.relations.some((r) => sameRel(r, rel));
+      const web = { text: a.selected_option_text ?? '', ...(a.notes && { why: a.notes }), status: 'published', props };
+      const old = next.entities[id];
+      let changed = false;
       if (old === undefined) {
-        next.entities = { ...next.entities, [id]: value };
+        next.entities[id] = web;
         counts.added++;
-      } else if (JSON.stringify(old) === JSON.stringify(value) && linked) {
-        counts[renamed ? 'updated' : 'unchanged']++;
-        continue;
-      } else if (JSON.stringify(old) === JSON.stringify(value)) {
-        counts.updated++;
+        changed = true;
       } else {
-        next.entities[id] = value;
-        counts.updated++;
+        const base = typeof old === 'object' && old ? old : { text: old ?? '' };
+        const added = Object.fromEntries(Object.entries(web).filter(([k]) => base[k] === undefined || (k === 'text' && base[k] === '')));
+        if (Object.keys(added).length) {
+          next.entities[id] = { ...base, ...added };
+          changed = true;
+        }
       }
-      if (!linked) next.relations = [...next.relations, rel];
+      const linked = next.relations.some((r) => sameRel(r, [block, id, 'to']) || sameRel(r, [block, id, 'tria']));
+      if (!linked) {
+        next.relations.push([block, id, 'to']);
+        changed = true;
+      }
+      if (old !== undefined) counts[changed ? 'updated' : 'unchanged']++;
     }
     return { raw: next, counts, rows };
   },
   // Tracking: one page per character (section TRACKING_SECTION, page.character = its web id), listing the published
   // blocks the character can see (no recipients = the whole campaign, else narrative_blocks_to_characters) and its
   // own choices (rows from syncActions). A choice links ('to') to the block its option leads to when that block is on
-  // the page: block_id_on_success, or for a roll the one pointer it has, if only one. Positions dragged on the page
-  // stay for the nodes still on it; the rest are laid out by the diagram (left to right).
-  // characters: [{ id, name }]. Pages of characters no longer listed are kept as they are.
+  // the page: block_id_on_success, or for a roll the one pointer it has, if only one.
+  // Added only: nodes already on a page stay, with their positions, even if the web no longer shows them to that
+  // character (the DJ moves designed blocks here before publishing or activating them). A page keeps its title.
+  // characters: [{ id, name }].
   track: (raw, blocks, rows, characters) => {
     const next = clone(raw);
     next.pages ??= [{ ...DEFAULT_PAGE }];
@@ -285,27 +279,27 @@ export const ops = {
       const blockIds = published.filter(sees).map((b) => b.node_id);
       const mine = rows.filter((r) => String(r.characterId) === String(ch.id) && blockIds.includes(r.block));
       const ids = [...new Set([...blockIds, ...mine.map((r) => r.id)])];
+      let page = next.pages.find((p) => p.section === TRACKING_SECTION && String(p.character) === String(ch.id));
+      const onPage = new Set([...(Array.isArray(page?.entities) ? page.entities : []), ...ids]);
       for (const r of mine) {
         const option = optionOf(r.block, (next.entities[r.id]?.props ?? []).find(([k]) => k === 'Opció')?.[1]);
         const pointers = option ? OUTCOME_POINTERS.map((k) => option[k]).filter(Boolean) : [];
         const to = option?.block_id_on_success && option.type !== 'roll' ? option.block_id_on_success : pointers.length === 1 ? pointers[0] : null;
         const rel = [r.id, to, 'to'];
-        if (to && ids.includes(to) && !next.relations.some((x) => sameRel(x, rel))) {
+        if (to && onPage.has(to) && !next.relations.some((x) => sameRel(x, rel))) {
           next.relations.push(rel);
           counts.links++;
         }
       }
-      let page = next.pages.find((p) => p.section === TRACKING_SECTION && String(p.character) === String(ch.id));
       if (!page) {
         page = { id: `tracking-${ch.id}`, section: TRACKING_SECTION, title: ch.name, character: ch.id, direction: 'LR', entities: [] };
         next.pages.push(page);
         counts.pages++;
       }
-      page.title = ch.name;
-      counts.added += ids.filter((x) => !page.entities.includes(x)).length;
-      page.entities = ids;
-      if (page.positions) page.positions = Object.fromEntries(Object.entries(page.positions).filter(([k]) => ids.includes(k)));
-      if (page.sides) page.sides = Object.fromEntries(Object.entries(page.sides).filter(([k]) => k.split('~').every((x) => ids.includes(x))));
+      if (!Array.isArray(page.entities)) continue; // a glob page: it shows what it matches
+      const missing = ids.filter((x) => !page.entities.includes(x));
+      counts.added += missing.length;
+      page.entities.push(...missing);
     }
     return { raw: next, counts };
   },
