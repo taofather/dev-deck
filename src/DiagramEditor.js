@@ -71,6 +71,8 @@ export const glob = (pattern) => new RegExp(`^(${pattern.split(',').map((g) => g
 // Whether a listed page (entities: [...]) shows id through one of its patterns ("narrativeBlock.*") rather than by name.
 const globbed = (list, id) => list.some((x) => x.includes('*') && glob(x).test(id));
 
+// The relation that puts a node inside a superblock (dragged onto it): [superblock, node, NEST_LABEL].
+export const NEST_LABEL = 'conté';
 // The section of the per-character tracking pages (ops.track): the one the narrative blocks page used.
 export const TRACKING_SECTION = 'narrativeBlock';
 const DEFAULT_PAGE = { id: 'overview', section: 'Home', title: 'Everything', entities: '*' };
@@ -109,7 +111,8 @@ const placeTrack = (raw, page, webOrder) => {
   const isChoice = (x) => x.startsWith('playerAction.');
   // A choice's block: the one linking to it ('to', or the older 'tria').
   const blockOf = (x) => (raw.relations ?? []).find(([a, b, l]) => b === x && (l === 'to' || l === 'tria') && !isChoice(a))?.[0];
-  const inside = (x) => isChoice(x) && page.entities.includes(blockOf(x));
+  const nestedIn = (x) => (raw.relations ?? []).find(([a, b, l]) => b === x && l === NEST_LABEL && page.entities.includes(a))?.[0];
+  const inside = (x) => !!nestedIn(x) || (isChoice(x) && page.entities.includes(blockOf(x)));
   if (!page.entities.some((x) => !positions[x] && !inside(x))) return;
   const rank = (x) => (webOrder.includes(x) ? webOrder.indexOf(x) : webOrder.length + page.entities.indexOf(x));
   const blocks = page.entities.filter((x) => !isChoice(x)).sort((a, b) => rank(a) - rank(b));
@@ -141,6 +144,31 @@ export const ops = {
     const next = clone(raw);
     const page = pageOf(next, pageId);
     page.positions = { ...page.positions, ...Object.fromEntries(moves.map(({ id, x, y }) => [id, { x: Math.round(x), y: Math.round(y) }])) };
+    return next;
+  },
+  // Dragged onto another node: child inside parent's superblock. A node is inside one superblock at most, so its other
+  // NEST_LABEL relations go; its own position goes too (the superblock places it).
+  nest: (raw, pageId, child, parent) => {
+    const next = clone(raw);
+    next.relations = [...(next.relations ?? []).filter(([, b, l]) => !(b === child && l === NEST_LABEL)), [parent, child, NEST_LABEL]];
+    const page = pageOf(next, pageId);
+    if (page.positions) delete page.positions[child];
+    return next;
+  },
+  // Dragged out of its superblock: back on its own at pos.
+  unnest: (raw, pageId, child, parent, pos) => {
+    const next = clone(raw);
+    next.relations = (next.relations ?? []).filter((r) => !sameRel(r, [parent, child, NEST_LABEL]));
+    const page = pageOf(next, pageId);
+    page.positions = { ...page.positions, [child]: { x: Math.round(pos.x), y: Math.round(pos.y) } };
+    return next;
+  },
+  // Reorganitza: the page's positions replaced by `moves` (the automatic layout), so every node is placed again and the
+  // ones added later fit around them. Positions of nodes not in moves (children of a superblock, gone nodes) drop.
+  relayout: (raw, pageId, moves) => {
+    const next = clone(raw);
+    const page = pageOf(next, pageId);
+    page.positions = Object.fromEntries(moves.map(({ id, x, y }) => [id, { x: Math.round(x), y: Math.round(y) }]));
     return next;
   },
   // A new node of `kind` at pos, on this page: kind.New, kind.New2, …

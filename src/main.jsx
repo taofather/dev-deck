@@ -7,7 +7,7 @@ import '../docs/assets/custom.css';
 import './styles.css';
 
 import { docs, replaceSdd, sddDoc } from './content/index.js';
-import { ID, NEW_KINDS, OUTCOME_POINTERS, SIDES, cleanActions, cleanCharacterIds, cleanPlayers, isUml, loadNarrativeBlocks, loadParticipants, setBlockActive, loadPlayerActions, loadSdd, nextSide, ops, prefixOf, saveSdd, statusesOf, titleOf } from './DiagramEditor.js';
+import { ID, NEST_LABEL, NEW_KINDS, OUTCOME_POINTERS, SIDES, cleanActions, cleanCharacterIds, cleanPlayers, isUml, loadNarrativeBlocks, loadParticipants, setBlockActive, loadPlayerActions, loadSdd, nextSide, ops, prefixOf, saveSdd, statusesOf, titleOf } from './DiagramEditor.js';
 
 const POSITIONS = { right: Position.Right, bottom: Position.Bottom, left: Position.Left, top: Position.Top };
 import { KeyValues, Labels, Stickies, useDark } from './Board.jsx';
@@ -105,25 +105,29 @@ function pageGraph(page) {
 }
 
 // Superblocks (tracking pages, page.character, and the SUPERBLOCK_SECTIONS pages): a narrative block drawn as a bigger
-// card holding its players' choices, child nodes (parentId) stacked under its header. A choice belongs to the
-// narrative block linking to it ('to', or the older 'tria'). The children move with the block and are not dragged on
-// their own; their own positions are ignored.
+// card holding its players' choices, child nodes (parentId) stacked under its header. A node belongs to the node with a
+// NEST_LABEL relation to it (dragged onto it, any kind), else a choice to the narrative block linking to it ('to', or
+// the older 'tria'). No nesting in depth: a node holding others stays a superblock, not a child. The children move
+// with the block; dragged on their own they snap back, or leave it (Diagram's drop menu); their positions are ignored.
 const SUPERBLOCK_SECTIONS = new Set(['Capítols']);
 const SB_PAD = 12;
 const SB_GAP = 8;
 const SB_W = NODE_W + 2 * SB_PAD;
 const superblocksOf = (page, nodes) => {
-  if (page.character == null && !SUPERBLOCK_SECTIONS.has(page.section)) return new Map();
+  if (!superblocksOn(page)) return new Map();
   const byRef = new Map(nodes.map((n) => [n.ref, n]));
   const choice = (ref) => ref?.startsWith('playerAction.');
   const parentOf = new Map();
   for (const n of nodes) {
-    if (!choice(n.ref)) continue;
-    const from = relations.find(([a, b, l]) => b === n.ref && (l === 'to' || l === 'tria') && byRef.has(a) && a.startsWith('narrativeBlock.'))?.[0];
+    const from = relations.find(([a, b, l]) => b === n.ref && l === NEST_LABEL && byRef.has(a) && a !== n.ref)?.[0]
+      ?? (choice(n.ref) ? relations.find(([a, b, l]) => b === n.ref && (l === 'to' || l === 'tria') && byRef.has(a) && a.startsWith('narrativeBlock.'))?.[0] : undefined);
     if (from) parentOf.set(n.id, byRef.get(from).id);
   }
+  const holders = new Set(parentOf.values());
+  holders.forEach((h) => parentOf.delete(h));
   return parentOf;
 };
+const superblocksOn = (page) => !!page.entities && (page.character != null || SUPERBLOCK_SECTIONS.has(page.section));
 
 function layout(page) {
   const { edges: allEdges } = pageGraph(page);
@@ -201,8 +205,6 @@ function layout(page) {
       width: NODE_W,
       height: heightOf(n),
       parentId: parentOf.get(n.id),
-      extent: 'parent',
-      draggable: false,
       position: { x: SB_PAD, y: innerY.get(n.id) },
       data: { ...n, dim: dimOf(n.ref), horizontal, inner: true },
     }))],
@@ -388,7 +390,7 @@ const matches = (doc, n, q) => [n.data.ref, n.data.label, JSON.stringify(doc.raw
 function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, query = '' }) {
   const base = useMemo(() => layout(page), [page]);
   const dark = useDark();
-  const { fitView, screenToFlowPosition } = useReactFlow();
+  const { fitView, screenToFlowPosition, getIntersectingNodes, getInternalNode } = useReactFlow();
   // Dragged positions live here until the page changes (the Diagram key remounts this state).
   // An edited _sdd.json page rebuilds base: take its saved positions without remounting (the viewport stays).
   const [moved, setMoved, onNodesChange] = useNodesState(base.nodes);
@@ -399,6 +401,57 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
     if (!a || !b || a === b) return;
     const label = prompt(`Relation ${a} → ${b}, label:`, linkLabel(a, b));
     if (label !== null) edit.link([a, b, label.trim()]);
+  };
+  // Superblock pages: a node dropped onto another offers to go inside it (NEST_LABEL); a child dropped outside its
+  // superblock offers to leave it, when a NEST_LABEL relation holds it (a choice held by its 'to' just snaps back).
+  // offer: { x, y, text, accept, cancel } for the menu at the drop point.
+  const [offer, setOffer] = useState(null);
+  const snapBack = () => setMoved(base.nodes);
+  const saveMoves = (list) => edit.move(list.filter((x) => x.type === 'card' && !x.parentId)
+    .map((x) => ({ id: x.id, x: x.position.x, y: x.position.y })));
+  const dropped = (e, n, all) => {
+    const list = all?.length ? all : [n];
+    if (!superblocksOn(page) || list.length > 1) return n.parentId ? snapBack() : saveMoves(list);
+    const holds = base.nodes.some((x) => x.parentId === n.id);
+    const target = getIntersectingNodes(n).filter((x) => x.type === 'card' && x.id !== n.id && x.id !== n.parentId && x.parentId !== n.id)
+      .map((x) => (x.parentId ? base.nodes.find((p) => p.id === x.parentId) : x)).find((x) => x && x.id !== n.parentId);
+    const at = { x: e.clientX, y: e.clientY };
+    if (target && !holds) {
+      return setOffer({
+        ...at, text: `▣ Posa ${n.data.ref} dins de ${target.data.ref}`,
+        accept: () => edit.nest(n.data.ref, target.data.ref),
+        cancel: () => (n.parentId ? snapBack() : saveMoves(list)),
+      });
+    }
+    if (!n.parentId) return saveMoves(list);
+    const me = getInternalNode(n.id);
+    const box = getInternalNode(n.parentId);
+    const p = me?.internals.positionAbsolute;
+    const b = box?.internals.positionAbsolute;
+    const outside = p && b && (p.x > b.x + (box.measured.width ?? 0) || p.x + (me.measured.width ?? 0) < b.x
+      || p.y > b.y + (box.measured.height ?? 0) || p.y + (me.measured.height ?? 0) < b.y);
+    const parentRef = refOf(n.parentId);
+    if (outside && relations.some(([a, c, l]) => a === parentRef && c === n.data.ref && l === NEST_LABEL)) {
+      return setOffer({
+        ...at, text: `⬚ Treu ${n.data.ref} de ${parentRef}`,
+        accept: () => edit.unnest(n.data.ref, parentRef, p),
+        cancel: snapBack,
+      });
+    }
+    snapBack();
+  };
+  useEffect(() => {
+    if (!offer) return undefined;
+    const esc = (e) => e.key === 'Escape' && (offer.cancel(), setOffer(null));
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [offer]);
+  // ⟲ Reorganitza: the layout without saved positions (dagre, superblocks as one node), saved as the page's positions.
+  const relayout = () => {
+    const fresh = layout({ ...page, positions: undefined });
+    edit.relayout(fresh.nodes.filter((n) => n.type === 'card' && !n.parentId).map((n) => ({ id: n.id, ...n.position })));
+    // After the saved file comes back and the nodes are measured again.
+    setTimeout(() => fitView({ duration: 400 }), 150);
   };
   const addAtCenter = (kind) => {
     const r = document.querySelector('.canvas').getBoundingClientRect();
@@ -424,6 +477,8 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
   const hit = (n) => !q || (n.type === 'card' && matches(doc, n, q));
   const nodes = moved.map((n) => ({
     ...n,
+    // Read-only, a superblock's choices stay put: nothing would snap them back.
+    ...(!edit && n.data.inner && { draggable: false }),
     data: {
       ...n.data, focused: focus.includes(n.data.ref), faded: hidden.has(n.data.dim) || !hit(n), match: !!q && hit(n),
       ...(linkable && n.type === 'card' && {
@@ -485,13 +540,18 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
       onConnect={linkable ? connect : undefined}
       connectOnClick={false}
       connectionLineStyle={{ strokeDasharray: '6 4', strokeWidth: 2 }}
-      onNodeDragStop={edit ? (_, n, all) => edit.move((all?.length ? all : [n]).filter((x) => x.type === 'card' && !x.parentId)
-        .map((x) => ({ id: x.id, x: x.position.x, y: x.position.y }))) : undefined}
+      onNodeDragStop={edit ? dropped : undefined}
       // Deleting removes from the file: only through the panel's button, never a stray Backspace.
       deleteKeyCode={null}
       minZoom={0.1}
     >
       <Background gap={20} />
+      {offer && (
+        <div className="drop-offer" style={{ left: offer.x, top: offer.y }} role="menu">
+          <button type="button" className="focus-toggle" onClick={() => { offer.accept(); setOffer(null); }}>{offer.text}</button>
+          <button type="button" className="focus-toggle" onClick={() => { offer.cancel(); setOffer(null); }}>Cancel·la</button>
+        </div>
+      )}
       <Controls />
       <MiniMap pannable zoomable nodeColor={(n) => DIMENSIONS[n.data.dim]?.color ?? 'transparent'} />
       {edit && (
@@ -502,6 +562,10 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
               <option value="">+ Add…</option>
               {Object.keys(NEW_KINDS).map((k) => <option key={k} value={k} style={{ color: colorOf(`${prefixOf(k)}.x`) }}>{k}</option>)}
             </select>
+          )}
+          {page.entities && (
+            <button type="button" className="focus-toggle" onClick={relayout}
+              title="Torna a col·locar tots els nodes automàticament i desa les posicions (es pot desfer)">⟲ Reorganitza</button>
           )}
           <span className="board-hint">
             {linkFrom ? 'Click a node to link it · Esc to cancel' : 'Drag nodes to place them · → on a node to link it'}
@@ -1487,6 +1551,9 @@ function App() {
     restored: restored.current,
     error: sddError,
     move: (moves) => commit(ops.move(doc.raw, page.id, moves)),
+    relayout: (moves) => commit(ops.relayout(doc.raw, page.id, moves)),
+    nest: (child, parent) => commit(ops.nest(doc.raw, page.id, child, parent)),
+    unnest: (child, parent, pos) => commit(ops.unnest(doc.raw, page.id, child, parent, pos)),
     add: (kind, pos) => {
       const { raw, id } = ops.add(doc.raw, page.id, kind, pos);
       commit(raw, () => go(doc.id, page.id, id));

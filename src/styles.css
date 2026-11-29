@@ -77,6 +77,10 @@
 /* Superblocks (tracking pages): a narrative block card sized to hold its players' choices (child nodes) under its header */
 .reactflow-app .card.superblock { width: 100%; height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--rf-surface) 92%, var(--color-neutral-500)); }
 .reactflow-app .card.inner { cursor: pointer; }
+/* Drop menu (Diagram): put the dragged node inside a superblock, or take it out */
+.reactflow-app .drop-offer { position: fixed; z-index: 30; display: flex; gap: 4px; padding: 6px; transform: translate(8px, 8px);
+  background: var(--rf-surface); border: 1px solid var(--color-neutral-200); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / .2); }
+.reactflow-app .drop-offer .focus-toggle { float: none; white-space: nowrap; }
 .reactflow-app .card.match:not(.focused):not(.selected) { box-shadow: 0 0 0 3px #eab308; }
 .reactflow-app .diagram-search { float: right; margin-right: 8px; padding: 3px 8px; width: 200px; font: inherit; font-size: 13px; border: 1px solid var(--color-neutral-200); border-radius: 4px; }
 .reactflow-app .lane { --lane: var(--color-neutral-500); width: 100%; height: 100%; box-sizing: border-box; border: 1px solid var(--lane); border-radius: 8px; background: color-mix(in srgb, var(--lane) 7%, transparent); }
