@@ -104,9 +104,46 @@ function pageGraph(page) {
   return { nodes: page.nodes ?? [], edges: page.edges ?? [] };
 }
 
+// Superblocks (tracking pages, page.character, and the SUPERBLOCK_SECTIONS pages): a narrative block drawn as a bigger
+// card holding its players' choices, child nodes (parentId) stacked under its header. A choice belongs to the
+// narrative block linking to it ('to', or the older 'tria'). The children move with the block and are not dragged on
+// their own; their own positions are ignored.
+const SUPERBLOCK_SECTIONS = new Set(['Capítols']);
+const SB_PAD = 12;
+const SB_GAP = 8;
+const SB_W = NODE_W + 2 * SB_PAD;
+const superblocksOf = (page, nodes) => {
+  if (page.character == null && !SUPERBLOCK_SECTIONS.has(page.section)) return new Map();
+  const byRef = new Map(nodes.map((n) => [n.ref, n]));
+  const choice = (ref) => ref?.startsWith('playerAction.');
+  const parentOf = new Map();
+  for (const n of nodes) {
+    if (!choice(n.ref)) continue;
+    const from = relations.find(([a, b, l]) => b === n.ref && (l === 'to' || l === 'tria') && byRef.has(a) && a.startsWith('narrativeBlock.'))?.[0];
+    if (from) parentOf.set(n.id, byRef.get(from).id);
+  }
+  return parentOf;
+};
+
 function layout(page) {
-  const { edges } = pageGraph(page);
-  const nodes = pageGraph(page).nodes.map((n) => ({ ...n, columns: colsOf(n.ref), uml: umlOf(n.ref), methods: methodsOf(n.ref), icon: n.icon ?? iconOf(n.ref), tags: tagsOf(n.ref), props: propsOf(n.ref), status: statusOf(n.ref), env: envOf(n.ref) }));
+  const { edges: allEdges } = pageGraph(page);
+  const cards = pageGraph(page).nodes.map((n) => ({ ...n, columns: colsOf(n.ref), uml: umlOf(n.ref), methods: methodsOf(n.ref), icon: n.icon ?? iconOf(n.ref), tags: tagsOf(n.ref), props: propsOf(n.ref), status: statusOf(n.ref), env: envOf(n.ref) }));
+  const parentOf = superblocksOf(page, cards);
+  const childrenOf = new Map();
+  parentOf.forEach((p, c) => childrenOf.set(p, [...(childrenOf.get(p) ?? []), cards.find((n) => n.id === c)]));
+  // A superblock's height: its card, then its choices stacked; the y of each choice inside it.
+  const sbHeight = new Map();
+  const innerY = new Map();
+  childrenOf.forEach((kids, p) => {
+    let y = heightOf(cards.find((n) => n.id === p)) + SB_GAP;
+    kids.forEach((k) => { innerY.set(k.id, y); y += heightOf(k) + SB_GAP; });
+    sbHeight.set(p, y + SB_PAD - SB_GAP);
+  });
+  const nodes = cards.filter((n) => !parentOf.has(n.id));
+  const children = cards.filter((n) => parentOf.has(n.id));
+  const outer = (id) => parentOf.get(id) ?? id;
+  // The block → choice link is the nesting itself: not drawn. Other edges of a choice start or end inside the block.
+  const edges = allEdges.filter(([a, b]) => parentOf.get(b) !== a);
   // Optional page.groups: [{ id, label, color, icon, ref?, members: [nodeId | groupId] }], drawn as containers.
   // A group with a ref opens that entity's panel when its label is clicked.
   // A group listed in another group's members nests inside it. Groups without any page node are dropped.
@@ -117,10 +154,10 @@ function layout(page) {
   const g = new dagre.graphlib.Graph({ multigraph: true, compound: groups.length > 0 })
     .setGraph({ rankdir: page.direction ?? 'TB', nodesep: 30, ranksep: 60 });
   g.setDefaultEdgeLabel(() => ({}));
-  nodes.forEach((n) => g.setNode(n.id, { width: NODE_W, height: heightOf(n) }));
+  nodes.forEach((n) => g.setNode(n.id, { width: sbHeight.has(n.id) ? SB_W : NODE_W, height: sbHeight.get(n.id) ?? heightOf(n) }));
   groups.forEach((gr) => g.setNode(gr.id, {}));
   groups.forEach((gr) => gr.members.filter((m) => g.hasNode(m)).forEach((m) => g.setParent(m, gr.id)));
-  edges.forEach(([a, b], i) => g.setEdge(a, b, {}, `e${i}`));
+  edges.forEach(([a, b], i) => outer(a) !== outer(b) && g.setEdge(outer(a), outer(b), {}, `e${i}`));
   dagre.layout(g);
   const horizontal = page.direction === 'LR';
   const topLeft = (id) => {
@@ -144,20 +181,31 @@ function layout(page) {
       data: { label: gr.label ?? gr.id, color: gr.color, icon: gr.icon, ref: gr.ref },
     };
   });
-  const refOf = Object.fromEntries(nodes.map((n) => [n.id, n.ref]));
+  const refOf = Object.fromEntries(cards.map((n) => [n.id, n.ref]));
   const relOf = (a, b) => (refOf[a] && refOf[b] ? `${refOf[a]}~${refOf[b]}` : null);
   return {
+    // Parents before children, as React Flow wants.
     nodes: [...groupNodes, ...nodes.map((n) => {
-      const h = heightOf(n);
+      const sb = sbHeight.has(n.id);
       return {
         id: n.id,
         type: 'card',
-        width: NODE_W,
-        height: h,
+        width: sb ? SB_W : NODE_W,
+        height: sbHeight.get(n.id) ?? heightOf(n),
         ...placed(n.id),
-        data: { ...n, dim: dimOf(n.ref), horizontal },
+        data: { ...n, dim: dimOf(n.ref), horizontal, ...(sb && { superblock: true }) },
       };
-    })],
+    }), ...children.map((n) => ({
+      id: n.id,
+      type: 'card',
+      width: NODE_W,
+      height: heightOf(n),
+      parentId: parentOf.get(n.id),
+      extent: 'parent',
+      draggable: false,
+      position: { x: SB_PAD, y: innerY.get(n.id) },
+      data: { ...n, dim: dimOf(n.ref), horizontal, inner: true },
+    }))],
     // page.edgeType: 'step' (square), 'smoothstep' (rounded corners), 'straight' or 'default' (bezier).
     // An edge between two refs is a relation: clicking it opens #/doc/page/<from>~<to>.
     // page.sides["A~B"]: arrow ends moved off the default sides (rotated in the relation panel; Card's side handles).
@@ -200,7 +248,7 @@ function Card({ id, data, selected }) {
   useEffect(() => {
     if (data.editable) updateNodeInternals(id);
   }, [dragging, data.editable, id, updateNodeInternals]);
-  const cls = ['card', data.kind, data.uml && 'uml', data.focused && 'focused', data.faded && 'faded', data.match && 'match', selected && 'selected',
+  const cls = ['card', data.kind, data.uml && 'uml', data.superblock && 'superblock', data.inner && 'inner', data.focused && 'focused', data.faded && 'faded', data.match && 'match', selected && 'selected',
     (dragging || data.linkTarget) && 'droppable', data.linkSource && 'linking'];
   return (
     <div className={cls.filter(Boolean).join(' ')} style={data.uml ? { borderColor: color } : { borderLeftColor: color }}>
@@ -437,7 +485,7 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
       onConnect={linkable ? connect : undefined}
       connectOnClick={false}
       connectionLineStyle={{ strokeDasharray: '6 4', strokeWidth: 2 }}
-      onNodeDragStop={edit ? (_, n, all) => edit.move((all?.length ? all : [n]).filter((x) => x.type === 'card')
+      onNodeDragStop={edit ? (_, n, all) => edit.move((all?.length ? all : [n]).filter((x) => x.type === 'card' && !x.parentId)
         .map((x) => ({ id: x.id, x: x.position.x, y: x.position.y }))) : undefined}
       // Deleting removes from the file: only through the panel's button, never a stray Backspace.
       deleteKeyCode={null}

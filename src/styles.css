@@ -74,6 +74,9 @@
 .reactflow-app .card.refused { background: #fbefea; }
 .reactflow-app .card.selected, .reactflow-app .card.focused { box-shadow: 0 0 0 3px var(--color-electric-green-700); }
 .reactflow-app .card.faded { opacity: .15; }
+/* Superblocks (tracking pages): a narrative block card sized to hold its players' choices (child nodes) under its header */
+.reactflow-app .card.superblock { width: 100%; height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--rf-surface) 92%, var(--color-neutral-500)); }
+.reactflow-app .card.inner { cursor: pointer; }
 .reactflow-app .card.match:not(.focused):not(.selected) { box-shadow: 0 0 0 3px #eab308; }
 .reactflow-app .diagram-search { float: right; margin-right: 8px; padding: 3px 8px; width: 200px; font: inherit; font-size: 13px; border: 1px solid var(--color-neutral-200); border-radius: 4px; }
 .reactflow-app .lane { --lane: var(--color-neutral-500); width: 100%; height: 100%; box-sizing: border-box; border: 1px solid var(--lane); border-radius: 8px; background: color-mix(in srgb, var(--lane) 7%, transparent); }

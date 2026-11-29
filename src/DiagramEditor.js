@@ -98,6 +98,37 @@ const sameRel = (r, [a, b, label]) => r[0] === a && r[1] === b && (r[2] ?? '') =
 export const SIDES = ['right', 'bottom', 'left', 'top'];
 export const nextSide = (side) => SIDES[(SIDES.indexOf(side) + 1) % SIDES.length];
 
+// A tracking page's blocks without a position, one column each, in the web's order (then the page's); the new columns
+// start right of everything already placed. A choice goes inside its block (a superblock, drawn by main.jsx's layout),
+// so it gets no position; only a choice whose block is not on the page gets a column of its own.
+// Nodes with a position (dragged, or placed by an earlier sync) stay where they are.
+const TRACK_STEP_X = 310;
+const TRACK_STEP_Y = 90;
+const placeTrack = (raw, page, webOrder) => {
+  const positions = page.positions ?? {};
+  const isChoice = (x) => x.startsWith('playerAction.');
+  // A choice's block: the one linking to it ('to', or the older 'tria').
+  const blockOf = (x) => (raw.relations ?? []).find(([a, b, l]) => b === x && (l === 'to' || l === 'tria') && !isChoice(a))?.[0];
+  const inside = (x) => isChoice(x) && page.entities.includes(blockOf(x));
+  if (!page.entities.some((x) => !positions[x] && !inside(x))) return;
+  const rank = (x) => (webOrder.includes(x) ? webOrder.indexOf(x) : webOrder.length + page.entities.indexOf(x));
+  const blocks = page.entities.filter((x) => !isChoice(x)).sort((a, b) => rank(a) - rank(b));
+  const choices = page.entities.filter(isChoice);
+  const placed = Object.entries(positions).filter(([k]) => page.entities.includes(k) && !inside(k)).map(([, p]) => p);
+  let x = placed.length ? Math.max(...placed.map((p) => p.x)) + TRACK_STEP_X : 0;
+  const y0 = placed.length ? Math.min(...placed.map((p) => p.y)) : 0;
+  const put = (id, col, row) => { positions[id] = { x: col, y: y0 + row * TRACK_STEP_Y }; };
+  const column = (ids) => {
+    const fresh = ids.filter((id) => !positions[id]);
+    if (!fresh.length) return;
+    fresh.forEach((id, i) => put(id, x, i));
+    x += TRACK_STEP_X;
+  };
+  for (const b of blocks) column([b]);
+  column(choices.filter((c) => !inside(c)));
+  page.positions = positions;
+};
+
 export const ops = {
   // One end of a relation's arrow on this page: page.sides["A~B"] = { from, to } (origin and destination side).
   side: (raw, pageId, rel, end, side) => {
@@ -300,6 +331,7 @@ export const ops = {
       const missing = ids.filter((x) => !page.entities.includes(x));
       counts.added += missing.length;
       page.entities.push(...missing);
+      placeTrack(next, page, blocks.map((b) => b.node_id));
     }
     return { raw: next, counts };
   },
