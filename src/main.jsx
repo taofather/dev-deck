@@ -964,7 +964,7 @@ const propValue = (v) => {
 };
 
 // A big hover card over the flow modal: Text, Why and Properties of the entity, per doc that describes it.
-function NodeTooltip({ id, anchor, box }) {
+function NodeTooltip({ id, anchor, box, onMouseEnter, onMouseLeave }) {
   const described = entityDocs(id);
   const r = anchor.getBoundingClientRect();
   const b = box.getBoundingClientRect();
@@ -974,7 +974,7 @@ function NodeTooltip({ id, anchor, box }) {
   const left = right + W <= b.width ? right : Math.max(8, r.left - b.left - W - 12);
   const top = Math.min(Math.max(8, r.top - b.top), Math.max(8, b.height - 320));
   return (
-    <div className="flow-tooltip" style={{ left, top, width: W, maxHeight: b.height - top - 8, borderColor: colorOf(id) }}>
+    <div className="flow-tooltip nowheel" onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} style={{ left, top, width: W, maxHeight: b.height - top - 8, borderColor: colorOf(id) }}>
       <div className="flow-tooltip-head">
         <span className="badge" style={{ background: colorOf(id) }}>{DIMENSIONS[dimOf(id)].label}</span>
         <strong>{id}</strong>
@@ -1007,19 +1007,34 @@ function FlowModal({ doc, id, hidden, onPick, onClose }) {
   const center = trail[trail.length - 1];
   const [hover, setHover] = useState(null);
   const canvas = useRef(null);
-  const hoverTimer = useRef(null);
-  const onHover = (ref, el) => {
-    clearTimeout(hoverTimer.current);
-    if (!ref) return setHover(null);
-    hoverTimer.current = setTimeout(() => setHover({ id: ref, el }), 250);
+  // The tooltip opens 250ms after entering a node. It closes on entering another node, or 2s after the
+  // cursor leaves the node or the tooltip: time to reach the tooltip and scroll it, which keeps it open.
+  const openTimer = useRef(null);
+  const closeTimer = useRef(null);
+  const hide = () => {
+    clearTimeout(openTimer.current);
+    clearTimeout(closeTimer.current);
+    setHover(null);
   };
-  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+  const keepOpen = () => clearTimeout(closeTimer.current);
+  const closeLater = () => {
+    clearTimeout(openTimer.current);
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setHover(null), 2000);
+  };
+  const onHover = (ref, el) => {
+    if (!ref) return closeLater();
+    if (hover?.id === ref && hover.el === el) return keepOpen();
+    hide();
+    openTimer.current = setTimeout(() => setHover({ id: ref, el }), 250);
+  };
+  useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current); }, []);
   const recenter = (ref) => {
-    onHover(null);
+    hide();
     if (ref !== center) setTrail((t) => [...t, ref]);
   };
   const back = () => {
-    onHover(null);
+    hide();
     setTrail((t) => (t.length > 1 ? t.slice(0, -1) : t));
   };
   const up = flowOf(center, depth, 'up');
@@ -1055,7 +1070,7 @@ function FlowModal({ doc, id, hidden, onPick, onClose }) {
               <Diagram key={key} doc={doc} page={page} entity={center} hidden={hidden} onPick={recenter} onHover={onHover} />
             </ReactFlowProvider>
           ) : <p className="muted modal-empty">No relations: nothing comes before or after {center}.</p>}
-          {hover && hover.el?.isConnected && canvas.current && <NodeTooltip id={hover.id} anchor={hover.el} box={canvas.current} />}
+          {hover && hover.el?.isConnected && canvas.current && <NodeTooltip id={hover.id} anchor={hover.el} box={canvas.current} onMouseEnter={keepOpen} onMouseLeave={closeLater} />}
         </div>
       </div>
     </div>
