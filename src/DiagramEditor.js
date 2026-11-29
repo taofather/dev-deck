@@ -23,7 +23,7 @@ export const statusesOf = () => STATUSES;
 export const ID = /^\p{L}[\p{L}\p{N}_.-]*$/u;
 // The title a narrative block gets from its id: narrativeBlock.CadenesBlanques -> 'Cadenes Blanques'.
 // A narrativeBlock's `actions`, the options the web offers players (narrative_blocks.action_selector):
-// [{ id, type?, label, excludes?, block_id_on_success?, block_id_on_failure?, block_id_on_critical?, block_id_on_slip? }].
+// [{ id, type?, label, excludes?, hidden_for?, block_id_on_success?, block_id_on_failure?, block_id_on_critical?, block_id_on_slip? }].
 // Trimmed; rows without id are dropped; `excludes` keeps only other rows' ids. The block_id_on_* pointers are the
 // node_id of the next narrative block per roll outcome (success, failure, critical success, slip); a row whose
 // type is not 'roll' keeps only block_id_on_success, its default.
@@ -40,18 +40,24 @@ export const cleanActions = (list) => {
     .filter((a) => a.id);
   const ids = new Set(rows.map((a) => a.id));
   return rows.map((a) => {
-    const { id, type, label, excludes } = a;
+    const { id, type, label, excludes, hidden_for: hiddenFor } = a;
     const ex = Array.isArray(excludes) ? [...new Set(excludes)].filter((x) => x !== id && ids.has(x)) : [];
+    const hidden = cleanCharacterIds(hiddenFor);
     const pointers = Object.fromEntries(OUTCOME_POINTERS
       .filter((k) => type === 'roll' || k === 'block_id_on_success')
       .map((k) => [k, String(a[k] ?? '').trim()])
       .filter(([, v]) => v));
-    return { id, ...(type && { type }), label, ...(ex.length && { excludes: ex }), ...pointers };
+    return { id, ...(type && { type }), label, ...(ex.length && { excludes: ex }), ...(hidden.length && { hidden_for: hidden }), ...pointers };
   });
 };
 
-// A narrativeBlock's `players`: emails of the PJs whose characters it is addressed to (narrative_blocks_to_characters). Emails, not ids,
-// so a reseeded database still matches. Empty or absent = the whole campaign.
+// An action's `hidden_for` (and a block's `characters`): web character ids it is not offered to. Numeric ids as numbers; a comma string works too.
+export const cleanCharacterIds = (list) => [...new Set((Array.isArray(list) ? list : String(list ?? '').split(','))
+  .map((x) => String(x ?? '').trim()).filter(Boolean))].map((x) => (/^\d+$/.test(x) ? Number(x) : x));
+
+// A narrativeBlock's `characters`: the web character ids it is addressed to (narrative_blocks_to_characters), cleaned by
+// cleanCharacterIds; empty or absent = the whole campaign. Older JSONs have `players` instead, the PJs' emails: read
+// once (cleanPlayers) and replaced by `characters` on the next Save.
 export const cleanPlayers = (list) => [...new Set((Array.isArray(list) ? list : [])
   .map((e) => String(e ?? '').trim().toLowerCase()).filter(Boolean))];
 
@@ -65,6 +71,8 @@ export const glob = (pattern) => new RegExp(`^(${pattern.split(',').map((g) => g
 // Whether a listed page (entities: [...]) shows id through one of its patterns ("narrativeBlock.*") rather than by name.
 const globbed = (list, id) => list.some((x) => x.includes('*') && glob(x).test(id));
 
+// The section of the per-character tracking pages (ops.track): the one the narrative blocks page used.
+export const TRACKING_SECTION = 'narrativeBlock';
 const DEFAULT_PAGE = { id: 'overview', section: 'Home', title: 'Everything', entities: '*' };
 const clone = (raw) => structuredClone(raw);
 // The raw page behind a page id; a file without pages gets its default overview page written out.
@@ -128,8 +136,8 @@ export const ops = {
   // text and why: a plain string when there is no why, else { text, why } keeping any other field (columns, icon).
   // `properties` and `methods` (UML entities) are replaced when given; an empty methods list is dropped.
   // `published` (narrativeBlock) is written when given as a boolean; `actions` (narrativeBlock) when given as an array,
-  // an empty one removing it; so is `players` (narrativeBlock, emails).
-  describe: (raw, id, { text, why, properties, methods, published, actions, players }) => {
+  // an empty one removing it; so is `characters` (narrativeBlock, character ids), which also drops the legacy `players` emails.
+  describe: (raw, id, { text, why, properties, methods, published, actions, characters }) => {
     const next = clone(raw);
     const old = next.entities?.[id];
     const rest = { ...(old && typeof old === 'object' ? old : {}), ...(properties && { properties }), ...(typeof published === 'boolean' && { published }) };
@@ -141,9 +149,10 @@ export const ops = {
       if (actions.length) rest.actions = actions;
       else delete rest.actions;
     }
-    if (Array.isArray(players)) {
-      if (players.length) rest.players = players;
-      else delete rest.players;
+    if (Array.isArray(characters)) {
+      delete rest.players;
+      if (characters.length) rest.characters = characters;
+      else delete rest.characters;
     }
     next.entities = { ...next.entities, [id]: why || Object.keys(rest).some((k) => k !== 'text' && k !== 'why') ? { ...rest, text, why: why || undefined } : text };
     return next;
@@ -160,9 +169,10 @@ export const ops = {
     return next;
   },
   // Narrative blocks from the web's narrative_blocks table: the table wins. A known node gets its text (content),
-  // why (dj_notes), published flag, active flag (is_active), actions (action_selector) and players (narrative_blocks_to_characters, as emails); a node only in the table is added, stacked below pos on this page.
+  // why (dj_notes), published flag, active flag (is_active), actions (action_selector) and characters (narrative_blocks_to_characters, as character ids); a node only in the table is added
+  // to the entities (ops.track puts it on its characters' pages).
   // A title is kept only when it differs from the one the id gives. Returns the counts for the toolbar.
-  sync: (raw, pageId, blocks, pos) => {
+  sync: (raw, blocks) => {
     let next = clone(raw);
     const counts = { updated: 0, added: 0, unchanged: 0 };
     for (const b of blocks) {
@@ -178,11 +188,12 @@ export const ops = {
       const actions = cleanActions(b.action_selector);
       if (actions.length) value.actions = actions;
       else delete value.actions;
-      const players = cleanPlayers((b.target_characters ?? []).map((c) => c.email));
-      if (players.length) value.players = players;
-      else delete value.players;
+      const characters = cleanCharacterIds((b.target_characters ?? []).map((c) => c.character_id));
+      delete value.players;
+      if (characters.length) value.characters = characters;
+      else delete value.characters;
       if (old === undefined) {
-        next = ops.put(next, pageId, id, value, { x: pos.x, y: pos.y + counts.added * 90 });
+        next.entities = { ...next.entities, [id]: value };
         counts.added++;
       } else if (JSON.stringify(old) === JSON.stringify(value)) {
         counts.unchanged++;
@@ -194,11 +205,13 @@ export const ops = {
     return { raw: next, counts };
   },
   // Player choices from the web's player_actions table: one node per row, playerAction.<Block>.<Player>.<option>, linked
-  // from its narrative block ('tria'). The table wins on text (option chosen), why (notes), status and props.
+  // from its narrative block ('to'). The table wins on text (option chosen), why (notes), status and props.
   // A row whose block is not in this file is skipped and counted, so a block sync should run first.
-  syncActions: (raw, pageId, actions, pos) => {
+  // Returns also `rows`: [{ id, block, characterId }] per synced row, for ops.track.
+  syncActions: (raw, actions) => {
     let next = clone(raw);
     const counts = { updated: 0, added: 0, unchanged: 0, orphan: 0 };
+    const rows = [];
     const taken = new Map(); // id -> user_id, so two players with the same name in one block don't collide
     for (const a of actions) {
       const block = a.node_id;
@@ -213,6 +226,7 @@ export const ops = {
       // One node per choice: the web keeps one row per (block, player, option), so the option ends the id.
       const option = String(a.selected_option_id ?? '').replace(/[^\w-]/g, '_') || `a${a.id}`;
       const id = `${who}.${option}`;
+      rows.push({ id, block, characterId: a.character_id ?? null });
       // A node from before options were in the id (block + player only) becomes this choice's node when it holds this
       // option, keeping its position and relations.
       const legacy = next.entities[who];
@@ -231,19 +245,67 @@ export const ops = {
       const value = { ...base, text: a.selected_option_text ?? '', status: 'published', props };
       if (a.notes) value.why = a.notes;
       else delete value.why;
-      const rel = [block, id, 'tria'];
-      const linked = (next.relations ?? []).some((r) => sameRel(r, rel));
+      // The link used to be labelled 'tria': that one becomes 'to'.
+      const rel = [block, id, 'to'];
+      const before = (next.relations ?? []).length;
+      next.relations = (next.relations ?? []).filter((r) => !sameRel(r, [block, id, 'tria']));
+      const relabelled = next.relations.length !== before;
+      const linked = !relabelled && next.relations.some((r) => sameRel(r, rel));
       if (old === undefined) {
-        next = ops.put(next, pageId, id, value, { x: pos.x, y: pos.y + counts.added * 90 });
+        next.entities = { ...next.entities, [id]: value };
         counts.added++;
       } else if (JSON.stringify(old) === JSON.stringify(value) && linked) {
         counts[renamed ? 'updated' : 'unchanged']++;
         continue;
+      } else if (JSON.stringify(old) === JSON.stringify(value)) {
+        counts.updated++;
       } else {
         next.entities[id] = value;
         counts.updated++;
       }
-      if (!linked) next.relations = [...(next.relations ?? []), rel];
+      if (!linked) next.relations = [...next.relations, rel];
+    }
+    return { raw: next, counts, rows };
+  },
+  // Tracking: one page per character (section TRACKING_SECTION, page.character = its web id), listing the published
+  // blocks the character can see (no recipients = the whole campaign, else narrative_blocks_to_characters) and its
+  // own choices (rows from syncActions). A choice links ('to') to the block its option leads to when that block is on
+  // the page: block_id_on_success, or for a roll the one pointer it has, if only one. Positions dragged on the page
+  // stay for the nodes still on it; the rest are laid out by the diagram (left to right).
+  // characters: [{ id, name }]. Pages of characters no longer listed are kept as they are.
+  track: (raw, blocks, rows, characters) => {
+    const next = clone(raw);
+    next.pages ??= [{ ...DEFAULT_PAGE }];
+    next.relations ??= [];
+    const counts = { pages: 0, added: 0, links: 0 };
+    const published = blocks.filter((b) => b.published !== false && typeof b.node_id === 'string' && next.entities?.[b.node_id] !== undefined);
+    const optionOf = (blockId, optionId) => cleanActions(next.entities[blockId]?.actions).find((o) => o.id === optionId);
+    for (const ch of characters) {
+      const sees = (b) => !(b.target_characters ?? []).length || b.target_characters.some((t) => String(t.character_id) === String(ch.id));
+      const blockIds = published.filter(sees).map((b) => b.node_id);
+      const mine = rows.filter((r) => String(r.characterId) === String(ch.id) && blockIds.includes(r.block));
+      const ids = [...new Set([...blockIds, ...mine.map((r) => r.id)])];
+      for (const r of mine) {
+        const option = optionOf(r.block, (next.entities[r.id]?.props ?? []).find(([k]) => k === 'Opció')?.[1]);
+        const pointers = option ? OUTCOME_POINTERS.map((k) => option[k]).filter(Boolean) : [];
+        const to = option?.block_id_on_success && option.type !== 'roll' ? option.block_id_on_success : pointers.length === 1 ? pointers[0] : null;
+        const rel = [r.id, to, 'to'];
+        if (to && ids.includes(to) && !next.relations.some((x) => sameRel(x, rel))) {
+          next.relations.push(rel);
+          counts.links++;
+        }
+      }
+      let page = next.pages.find((p) => p.section === TRACKING_SECTION && String(p.character) === String(ch.id));
+      if (!page) {
+        page = { id: `tracking-${ch.id}`, section: TRACKING_SECTION, title: ch.name, character: ch.id, direction: 'LR', entities: [] };
+        next.pages.push(page);
+        counts.pages++;
+      }
+      page.title = ch.name;
+      counts.added += ids.filter((x) => !page.entities.includes(x)).length;
+      page.entities = ids;
+      if (page.positions) page.positions = Object.fromEntries(Object.entries(page.positions).filter(([k]) => ids.includes(k)));
+      if (page.sides) page.sides = Object.fromEntries(Object.entries(page.sides).filter(([k]) => k.split('~').every((x) => ids.includes(x))));
     }
     return { raw: next, counts };
   },

@@ -7,7 +7,7 @@ import '../docs/assets/custom.css';
 import './styles.css';
 
 import { docs, replaceSdd, sddDoc } from './content/index.js';
-import { ID, NEW_KINDS, OUTCOME_POINTERS, SIDES, cleanActions, cleanPlayers, isUml, loadNarrativeBlocks, loadParticipants, setBlockActive, loadPlayerActions, loadSdd, nextSide, ops, prefixOf, saveSdd, statusesOf, titleOf } from './DiagramEditor.js';
+import { ID, NEW_KINDS, OUTCOME_POINTERS, SIDES, cleanActions, cleanCharacterIds, cleanPlayers, isUml, loadNarrativeBlocks, loadParticipants, setBlockActive, loadPlayerActions, loadSdd, nextSide, ops, prefixOf, saveSdd, statusesOf, titleOf } from './DiagramEditor.js';
 
 const POSITIONS = { right: Position.Right, bottom: Position.Bottom, left: Position.Left, top: Position.Top };
 import { KeyValues, Labels, Stickies, useDark } from './Board.jsx';
@@ -523,36 +523,96 @@ const campaignPlayers = () => (participants ??= loadParticipants().catch((err) =
   throw err;
 }));
 
-// A narrativeBlock's players: whose characters it is addressed to (narrative_blocks_to_characters). None ticked = the
-// whole campaign. Stored as the players' emails; sent to the web as their character ids.
-// Emails in the JSON that the campaign no longer has stay listed, flagged, until unticked.
-function PlayersEditor({ players, onChange }) {
+// A text field of comma-separated values: typed freely (a trailing comma stays while typing), reported as a list.
+const splitCsv = (text) => [...new Set(text.split(',').map((x) => x.trim()).filter(Boolean))];
+function CsvInput({ values, onChange, ...rest }) {
+  const joined = values.map(String).join(', ');
+  const [text, setText] = useState(joined);
+  // Changed from outside (the picker, a removed row): show it, unless the text already says the same.
+  useEffect(() => {
+    if (splitCsv(text).join(', ') !== joined) setText(joined);
+  }, [joined]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <input {...rest} value={text} onChange={(e) => { setText(e.target.value); onChange(splitCsv(e.target.value)); }} />;
+}
+
+// The campaign's characters as checkboxes, by name, in a popover beside a field of their ids separated by commas.
+// Characters are user-agnostic: only their name and id show. values: the selected character ids.
+// Ids the campaign no longer has stay listed, flagged, until unticked.
+const charKey = (p) => String(p.character_id);
+function CharacterPicker({ values, onChange, placeholder = 'ids de personatge', title = 'Tria personatges' }) {
+  const keyOf = charKey;
+  const [open, setOpen] = useState(false);
   const [list, setList] = useState(null);
   const [error, setError] = useState(null);
+  const box = useRef(null);
   useEffect(() => {
-    campaignPlayers().then(setList, (err) => setError(err.message));
+    campaignPlayers().then((all) => setList([...new Map(all.map((p) => [charKey(p), p])).values()]), (err) => setError(err.message));
   }, []);
-  const toggle = (email) => onChange(players.includes(email) ? players.filter((e) => e !== email) : [...players, email]);
-  const known = new Set((list ?? []).map((p) => p.email));
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => box.current && !box.current.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === 'Escape' && (e.stopPropagation(), setOpen(false));
+    addEventListener('mousedown', outside);
+    addEventListener('keydown', esc, true);
+    return () => { removeEventListener('mousedown', outside); removeEventListener('keydown', esc, true); };
+  }, [open]);
+  const keys = values.map(String);
+  const toggle = (k) => onChange(keys.includes(k) ? values.filter((v) => String(v) !== k) : [...values, k]);
+  const known = new Set((list ?? []).map((p) => keyOf(p)));
+  const nameOf = (k) => (list ?? []).find((p) => keyOf(p) === k);
+  const summary = keys.map((k) => nameOf(k)?.character_name ?? `⚠ ${k}`).join(', ');
+  return (
+    <span className="char-picker" ref={box}>
+      <CsvInput values={values} onChange={onChange} placeholder={placeholder} title={summary || undefined} aria-label={title} />
+      <button type="button" className={`focus-toggle${open ? ' on' : ''}`} title={title} onClick={() => setOpen(!open)}>👥</button>
+      {open && (
+        <div className="char-picker-pop" role="dialog" aria-label={title}>
+          {error && <span className="board-error">No es poden carregar els personatges: {error}</span>}
+          {!list && !error && <span className="muted">Carregant personatges…</span>}
+          {list?.length === 0 && <span className="muted">La campanya no té personatges.</span>}
+          {(list ?? []).map((p) => {
+            const k = keyOf(p);
+            return (
+              <label key={k} className="sdd-player" title={`#${k}`}>
+                <input type="checkbox" checked={keys.includes(k)} onChange={() => toggle(k)} />
+                {p.character_name}
+              </label>
+            );
+          })}
+          {list && keys.filter((k) => !known.has(k)).map((k) => (
+            <label key={k} className="sdd-player board-error" title="No és cap personatge de la campanya">
+              <input type="checkbox" checked onChange={() => toggle(k)} /> ⚠ {k}
+            </label>
+          ))}
+        </div>
+      )}
+    </span>
+  );
+}
+
+// A narrativeBlock's visibility: the characters it is addressed to (narrative_blocks_to_characters), by id.
+// None = the whole campaign.
+function CharactersEditor({ characters, onChange }) {
   return (
     <fieldset className="sdd-players">
-      <legend>Jugadors <span className="muted">{players.length ? 'només aquests PJs' : 'tota la campanya'}</span></legend>
-      {error && <span className="board-error">No es poden carregar els PJs: {error}</span>}
-      {!list && !error && <span className="muted">Carregant PJs…</span>}
-      {(list ?? []).map((p) => (
-        <label key={p.email} className="sdd-player">
-          <input type="checkbox" checked={players.includes(p.email)} onChange={() => toggle(p.email)} />
-          {p.character_name || p.display_name} <span className="muted">{p.email}</span>
-        </label>
-      ))}
-      {list && players.filter((e) => !known.has(e)).map((e) => (
-        <label key={e} className="sdd-player board-error" title="Aquest email no és de cap PJ amb personatge a la campanya">
-          <input type="checkbox" checked onChange={() => toggle(e)} /> ⚠ {e}
-        </label>
-      ))}
+      <legend>Personatges <span className="muted">{characters.length ? 'només aquests' : 'tota la campanya'}</span></legend>
+      <CharacterPicker values={characters} onChange={(next) => onChange(cleanCharacterIds(next))}
+        placeholder="ids de personatge · buit = tota la campanya" title="Tria els personatges del bloc" />
     </fieldset>
   );
 }
+
+// Older JSONs address a block by its PJs' emails (`players`): their character ids, via the campaign's participants.
+const legacyCharacterIds = async (emails) => {
+  if (!emails.length) return [];
+  const byEmail = new Map((await campaignPlayers()).map((p) => [p.email, p.character_id]));
+  const unknown = emails.filter((e) => !byEmail.has(e));
+  if (unknown.length) throw new Error(`jugadors sense personatge a la campanya: ${unknown.join(', ')}`);
+  return cleanCharacterIds(emails.map((e) => byEmail.get(e)));
+};
+// The character ids a stored block is addressed to: `characters`, else the legacy `players` emails resolved.
+const blockCharacters = (entry) => (typeof entry !== 'object' || !entry ? Promise.resolve([])
+  : Array.isArray(entry.characters) ? Promise.resolve(cleanCharacterIds(entry.characters)) : legacyCharacterIds(cleanPlayers(entry.players)));
 
 // A narrativeBlock's actions (the web's ActionSelector): one row per option, id · type · label, and below it the
 // next block (node_id) per roll outcome; an option that is not 'roll' only has block_id_on_success. Saved with Save.
@@ -561,7 +621,8 @@ const OUTCOME_LABELS = {
   block_id_on_success: '✔ Èxit', block_id_on_critical: '★ Èxit rotund', block_id_on_failure: '✘ Fracàs', block_id_on_slip: '☠ Pífia',
 };
 function ActionsEditor({ actions, onChange, blockIds = [] }) {
-  const set = (i, key) => (e) => onChange(actions.map((a, n) => (n === i ? { ...a, [key]: e.target.value } : a)));
+  const setValue = (i, key, value) => onChange(actions.map((a, n) => (n === i ? { ...a, [key]: value } : a)));
+  const set = (i, key) => (e) => setValue(i, key, e.target.value);
   const nextId = () => {
     const taken = new Set(actions.map((a) => a.id));
     let n = actions.length + 1;
@@ -578,6 +639,17 @@ function ActionsEditor({ actions, onChange, blockIds = [] }) {
           <input aria-label="label" placeholder="label" value={a.label ?? ''} onChange={set(i, 'label')} />
           <button type="button" className="focus-toggle danger" title="Treu l'acció" onClick={() => onChange(actions.filter((_, n) => n !== i))}>✕</button>
           <div className="sdd-action-pointers">
+            <label>
+              <span title="Opcions que deixen de poder-se triar un cop el jugador tria aquesta">⊘ Exclou</span>
+              <CsvInput aria-label="excludes" placeholder="opt_2, opt_3" list="sdd-action-ids" values={a.excludes ?? []}
+                onChange={(next) => setValue(i, 'excludes', next)} />
+            </label>
+            {/* A div, not a label: the picker's checkboxes have their own labels. */}
+            <div>
+              <span title="Personatges als quals la web no mostra aquesta opció">◌ Amagada per</span>
+              <CharacterPicker values={a.hidden_for ?? []} onChange={(next) => setValue(i, 'hidden_for', cleanCharacterIds(next))}
+                title="Personatges que no veuen l'opció" />
+            </div>
             {OUTCOME_POINTERS.filter((k) => a.type === 'roll' || k === 'block_id_on_success').map((k) => (
               <label key={k}>
                 <span>{a.type === 'roll' ? OUTCOME_LABELS[k] : '→ Bloc següent'}</span>
@@ -588,6 +660,7 @@ function ActionsEditor({ actions, onChange, blockIds = [] }) {
         </div>
       ))}
       <datalist id="sdd-action-types">{ACTION_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
+      <datalist id="sdd-action-ids">{actions.map((a) => a.id).filter(Boolean).map((x) => <option key={x} value={x} />)}</datalist>
       <datalist id="sdd-block-ids">{blockIds.map((b) => <option key={b} value={b} />)}</datalist>
       <button type="button" className="focus-toggle" onClick={() => onChange([...actions, { id: nextId(), type: '', label: '' }])}>+ Acció</button>
     </fieldset>
@@ -599,8 +672,19 @@ function EntityEditor({ id, edit }) {
   const [draft, setDraft] = useState(() => ({
     id, text: typeof entry === 'string' ? entry : entry?.text ?? '', why: typeof entry === 'object' ? entry?.why ?? '' : '',
     actions: typeof entry === 'object' ? (entry?.actions ?? []).map((a) => ({ ...a })) : [],
-    players: typeof entry === 'object' ? cleanPlayers(entry?.players) : [],
+    characters: typeof entry === 'object' && Array.isArray(entry?.characters) ? cleanCharacterIds(entry.characters) : [],
   }));
+  // A block still addressed by emails (`players`): shown as its character ids; Save writes them as `characters`.
+  const legacy = typeof entry === 'object' && !Array.isArray(entry?.characters) ? cleanPlayers(entry?.players) : [];
+  const [legacyError, setLegacyError] = useState(null);
+  const [legacyDone, setLegacyDone] = useState(!legacy.length);
+  useEffect(() => {
+    if (!legacy.length) return;
+    legacyCharacterIds(legacy).then((ids) => {
+      setDraft((d) => (d.characters.length ? d : { ...d, characters: ids }));
+      setLegacyDone(true);
+    }, (err) => setLegacyError(err.message));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const kind = id.split(/[.-]/)[0];
   const narrative = kind === 'narrativeBlock';
   // UML: a class box; properties edited as `name: type` lines.
@@ -636,16 +720,18 @@ function EntityEditor({ id, edit }) {
     : draft.actions.some((a) => !String(a.id ?? '').trim() && String(a.label ?? '').trim()) ? 'Accions: cada acció necessita un id'
       : actionIds.length !== new Set(actionIds).size ? 'Accions: ids repetits'
         : actions.some((a) => !a.label) ? 'Accions: cada acció necessita un label' : null;
-  const problem = !ID.test(nextId) ? 'Id: prefix.Name (e.g. situation.VeusAlBox)' : nextId !== id && edit.raw.entities?.[nextId] !== undefined ? `${nextId} already exists` : actionProblem;
+  const problem = !ID.test(nextId) ? 'Id: prefix.Name (e.g. situation.VeusAlBox)' : nextId !== id && edit.raw.entities?.[nextId] !== undefined ? `${nextId} already exists` : actionProblem
+    // Until the old emails are read as ids, a Save would drop the block's recipients.
+    ?? (narrative && !legacyDone && !draft.characters.length ? 'Personatges: llegint els emails antics…' : null);
   const set = (k) => (e) => setDraft({ ...draft, [k]: e.target.value });
   const properties = pairs(props);
   const methods = pairs(meths);
   // Save: writes the active JSON and, for a narrativeBlock, sends it to the web (upsert by node_id) with its published flag.
   const save = () => {
     if (problem) return;
-    const players = cleanPlayers(draft.players);
-    edit.save(id, nextId, { text: draft.text.trim(), why: draft.why.trim(), ...(uml && { properties, methods }), ...(narrative && { actions, players }) });
-    if (narrative) sendToWeb({ nodeId: nextId, text: draft.text.trim(), why: draft.why.trim(), published, actions, players });
+    const characters = cleanCharacterIds(draft.characters);
+    edit.save(id, nextId, { text: draft.text.trim(), why: draft.why.trim(), ...(uml && { properties, methods }), ...(narrative && { actions, characters }) });
+    if (narrative) sendToWeb({ nodeId: nextId, text: draft.text.trim(), why: draft.why.trim(), published, actions, characters: Promise.resolve(characters) });
   };
   // Status of a narrativeBlock: JSON (status + published) and web at once, with the block as saved (not the open draft).
   const setStatus = (value) => {
@@ -653,16 +739,17 @@ function EntityEditor({ id, edit }) {
     const next = value === 'published';
     edit.fields(id, { status: value || undefined, published: next });
     const stored = typeof entry === 'object' ? entry : { text: entry ?? '' };
-    sendToWeb({ nodeId: id, text: (stored.text ?? '').trim(), why: (stored.why ?? '').trim(), published: next, actions: cleanActions(stored.actions), players: cleanPlayers(stored.players) });
+    sendToWeb({ nodeId: id, text: (stored.text ?? '').trim(), why: (stored.why ?? '').trim(), published: next, actions: cleanActions(stored.actions), characters: blockCharacters(stored) });
   };
   const keys = (e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && save();
 
   const [publishing, setPublishing] = useState(false);
   const [publishMsg, setPublishMsg] = useState(null);
 
-  // block: { nodeId, text, why, published, actions, players } as it should be on the web; players are emails.
+  // block: { nodeId, text, why, published, actions, characters } as it should be on the web; characters: a promise of character ids.
   const sendToWeb = async (block) => {
     if (!block.text) {
+      block.characters.catch(() => {});
       setPublishMsg('Desat al JSON. No enviat a la web: falta el text.');
       return;
     }
@@ -673,14 +760,8 @@ function EntityEditor({ id, edit }) {
       const turnLabel = relTurn ? (relTurn[0].startsWith('turn.') ? relTurn[0] : relTurn[1]) : '';
 
       const title = entry?.title || titleOf(block.nodeId);
-      // Emails → the web's character ids. Always sent: none = the whole campaign (its recipients emptied).
-      let targetCharacterIds = [];
-      if (block.players.length) {
-        const byEmail = new Map((await campaignPlayers()).map((p) => [p.email, p.character_id]));
-        const unknown = block.players.filter((e) => !byEmail.has(e));
-        if (unknown.length) throw new Error(`jugadors sense personatge a la campanya: ${unknown.join(', ')}`);
-        targetCharacterIds = block.players.map((e) => byEmail.get(e));
-      }
+      // Always sent: none = the whole campaign (its recipients emptied).
+      const targetCharacterIds = await block.characters;
 
       const payload = {
         campaignId: 1,
@@ -768,7 +849,8 @@ function EntityEditor({ id, edit }) {
       <label>Why <textarea rows={3} value={draft.why} onChange={set('why')} /></label>
       {uml && <label>Properties <span className="muted">one per line, name: type</span><textarea rows={Math.max(4, properties.length + 1)} value={props} onChange={(e) => setProps(e.target.value)} /></label>}
       {uml && <label>Methods <span className="muted">one per line, signature: note</span><textarea rows={Math.max(3, methods.length + 1)} value={meths} onChange={(e) => setMeths(e.target.value)} /></label>}
-      {narrative && <PlayersEditor players={draft.players} onChange={(next) => setDraft({ ...draft, players: next })} />}
+      {narrative && <CharactersEditor characters={draft.characters} onChange={(next) => setDraft({ ...draft, characters: next })} />}
+      {narrative && legacyError && <span className="board-error">Personatges: {legacyError}</span>}
       {narrative && (
         <ActionsEditor
           actions={draft.actions}
@@ -1381,25 +1463,31 @@ function App() {
     side: (rel, end, side) => commit(ops.side(doc.raw, page.id, rel, end, side)),
   };
   // Sincronitzar: narrative_blocks then player_actions (web DB) → this JSON, in one save. Blocks first, so a choice
-  // finds its block node. New nodes go below everything placed on this page.
+  // finds its block node. Then the tracking: one page per character with the blocks it can see and its choices.
   const [sync, setSync] = useState({ busy: false, msg: null });
   useEffect(() => setSync({ busy: false, msg: null }), [doc.id]);
   const syncNarrative = async () => {
     setSync({ busy: true, msg: null });
     try {
-      const [blocks, actions] = await Promise.all([loadNarrativeBlocks(1), loadPlayerActions(1)]);
-      const placed = Object.values(doc.raw.pages?.find((p) => p.id === page.id)?.positions ?? {});
-      const pos = { x: 0, y: placed.length ? Math.max(...placed.map((p) => p.y)) + 120 : 0 };
-      const b = ops.sync(doc.raw, page.id, blocks, pos);
-      const a = ops.syncActions(b.raw, page.id, actions, { x: pos.x + 300, y: pos.y });
-      if (b.counts.updated || b.counts.added || a.counts.updated || a.counts.added) {
+      const [blocks, actions, players] = await Promise.all([loadNarrativeBlocks(1), loadPlayerActions(1), campaignPlayers().catch(() => [])]);
+      // The campaign's characters: the participants', plus any a block is addressed to or a choice was made by.
+      const characters = new Map();
+      const meet = (id, name) => id != null && !characters.has(String(id)) && characters.set(String(id), { id, name: name || `#${id}` });
+      players.forEach((p) => meet(p.character_id, p.character_name));
+      blocks.forEach((b) => (b.target_characters ?? []).forEach((t) => meet(t.character_id, t.character_name)));
+      actions.forEach((a) => meet(a.character_id, a.character_name));
+      const b = ops.sync(doc.raw, blocks);
+      const a = ops.syncActions(b.raw, actions);
+      const t = ops.track(a.raw, blocks, a.rows, [...characters.values()]);
+      if (JSON.stringify(t.raw) !== JSON.stringify(doc.raw)) {
         restored.current++;
-        commit(a.raw);
+        commit(t.raw);
       }
       const line = (c) => `${c.updated} actualitzats · ${c.added} nous · ${c.unchanged} sense canvis`;
       setSync({
         busy: false,
-        msg: `✓ Blocs: ${line(b.counts)} — Accions: ${line(a.counts)}${a.counts.orphan ? ` · ${a.counts.orphan} sense bloc` : ''}`,
+        msg: `✓ Blocs: ${line(b.counts)} — Accions: ${line(a.counts)}${a.counts.orphan ? ` · ${a.counts.orphan} sense bloc` : ''}`
+          + ` — Tracking: ${characters.size} personatges${t.counts.pages ? ` (${t.counts.pages} pàgines noves)` : ''}`,
       });
     } catch (err) {
       setSync({ busy: false, msg: `Error sincronitzant: ${err.message}` });
@@ -1483,7 +1571,7 @@ function App() {
           )}
           {doc.file && <button className="focus-toggle resume-button" onClick={() => setResume(true)}>📝 Make Resume</button>}
           {doc.file && (
-            <button className="focus-toggle sync-button" title="Porta els blocs narratius i les accions dels jugadors de la web (narrative_blocks, player_actions) a aquest JSON"
+            <button className="focus-toggle sync-button" title="Porta els blocs narratius i les accions dels jugadors de la web (narrative_blocks, player_actions) a aquest JSON, amb una pàgina de tracking per personatge"
               onClick={syncNarrative} disabled={sync.busy}>
               {sync.busy ? 'Sincronitzant…' : '🔄 Sincronitzar'}
             </button>
