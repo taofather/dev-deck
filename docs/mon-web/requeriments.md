@@ -17,7 +17,7 @@ PnJ: Personatge No Jugador
 *Character*
 *Campaign*: 1 campanya - N usuaris.
 *Message*: de grup o privat.
-*NarrativeBlock*: Bloc de narració que el DJ envia i que obra un periode en el que els Usuaris envien les seves accions i interactuen amb el món. Té una **relació N:N amb User** (`narrative_block_users`): la història pot separar els PJs (per exemple, si el grup es divideix durant una tempesta o investigació), fent necessaris blocs narratius diferenciats per a sub-grups d'usuaris. Un NarrativeBlock pot anar adreçat a un subconjunt de PJs o a tota la campanya.
+*NarrativeBlock*: Bloc de narració que el DJ envia i que obra un periode en el que els Usuaris envien les seves accions i interactuen amb el món. Té una **relació N:N amb Character** (`narrative_blocks_to_characters`): la història pot separar els PJs (per exemple, si el grup es divideix durant una tempesta o investigació), fent necessaris blocs narratius diferenciats per a sub-grups de personatges. Un NarrativeBlock pot anar adreçat a un subconjunt de personatges o a tota la campanya; cada Usuari veu els blocs adreçats als seus personatges.
 *ChatMessage*: A diferència dels Blocs Narratius, els xats son informals (de grup públic o privat 1 a 1). Prescindim de relació N:N a `chat_messages`: si el grup està separat, el DJ duplicarà el missatge als elements del sub-grup.
 *PrivateChatWindow*: finestra de xat privada.
 *GroupChatWindow*: finestra de xat 

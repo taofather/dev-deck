@@ -429,14 +429,15 @@ const server = createServer(async (req, res) => {
     }
   }
 
-  // Web integration: the campaign's players (PJs), to assign narrative blocks to them. Only the current campaign.
+  // Web integration: the campaign's players (PJs) with a character, to address narrative blocks to their characters.
+  // Only the current campaign.
   if (url.pathname === '/web/participants' && req.method === 'GET') {
     try {
       const resWeb = await asDj(`${webUrl()}/api/campaign/current`);
       const data = await resWeb.json().catch(() => ({}));
       if (!resWeb.ok) throw new Error(data.error || `web answered ${resWeb.status}`);
-      const players = (data.campaign?.participants ?? []).filter((p) => p.role === 'pj')
-        .map(({ user_id, email, display_name, character_name }) => ({ user_id, email, display_name, character_name }));
+      const players = (data.campaign?.participants ?? []).filter((p) => p.role === 'pj' && p.character_id)
+        .map(({ user_id, email, display_name, character_id, character_name }) => ({ user_id, email, display_name, character_id, character_name }));
       return json(res, { campaignId: data.campaign?.id, players });
     } catch (err) {
       console.error('[web/participants] error:', err.message);

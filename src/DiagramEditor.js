@@ -50,7 +50,7 @@ export const cleanActions = (list) => {
   });
 };
 
-// A narrativeBlock's `players`: emails of the PJs it is addressed to (narrative_block_users). Emails, not user ids,
+// A narrativeBlock's `players`: emails of the PJs whose characters it is addressed to (narrative_blocks_to_characters). Emails, not ids,
 // so a reseeded database still matches. Empty or absent = the whole campaign.
 export const cleanPlayers = (list) => [...new Set((Array.isArray(list) ? list : [])
   .map((e) => String(e ?? '').trim().toLowerCase()).filter(Boolean))];
@@ -160,7 +160,7 @@ export const ops = {
     return next;
   },
   // Narrative blocks from the web's narrative_blocks table: the table wins. A known node gets its text (content),
-  // why (dj_notes), published flag, active flag (is_active), actions (action_selector) and players (narrative_block_users); a node only in the table is added, stacked below pos on this page.
+  // why (dj_notes), published flag, active flag (is_active), actions (action_selector) and players (narrative_blocks_to_characters, as emails); a node only in the table is added, stacked below pos on this page.
   // A title is kept only when it differs from the one the id gives. Returns the counts for the toolbar.
   sync: (raw, pageId, blocks, pos) => {
     let next = clone(raw);
@@ -178,7 +178,7 @@ export const ops = {
       const actions = cleanActions(b.action_selector);
       if (actions.length) value.actions = actions;
       else delete value.actions;
-      const players = cleanPlayers((b.target_users ?? []).map((u) => u.email));
+      const players = cleanPlayers((b.target_characters ?? []).map((c) => c.email));
       if (players.length) value.players = players;
       else delete value.players;
       if (old === undefined) {

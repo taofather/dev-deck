@@ -523,7 +523,8 @@ const campaignPlayers = () => (participants ??= loadParticipants().catch((err) =
   throw err;
 }));
 
-// A narrativeBlock's players: who it is addressed to (narrative_block_users). None ticked = the whole campaign.
+// A narrativeBlock's players: whose characters it is addressed to (narrative_blocks_to_characters). None ticked = the
+// whole campaign. Stored as the players' emails; sent to the web as their character ids.
 // Emails in the JSON that the campaign no longer has stay listed, flagged, until unticked.
 function PlayersEditor({ players, onChange }) {
   const [list, setList] = useState(null);
@@ -545,7 +546,7 @@ function PlayersEditor({ players, onChange }) {
         </label>
       ))}
       {list && players.filter((e) => !known.has(e)).map((e) => (
-        <label key={e} className="sdd-player board-error" title="Aquest email no és cap PJ de la campanya">
+        <label key={e} className="sdd-player board-error" title="Aquest email no és de cap PJ amb personatge a la campanya">
           <input type="checkbox" checked onChange={() => toggle(e)} /> ⚠ {e}
         </label>
       ))}
@@ -672,13 +673,13 @@ function EntityEditor({ id, edit }) {
       const turnLabel = relTurn ? (relTurn[0].startsWith('turn.') ? relTurn[0] : relTurn[1]) : '';
 
       const title = entry?.title || titleOf(block.nodeId);
-      // Emails → the web's user ids. Always sent: none = the whole campaign (narrative_block_users emptied).
-      let targetUserIds = [];
+      // Emails → the web's character ids. Always sent: none = the whole campaign (its recipients emptied).
+      let targetCharacterIds = [];
       if (block.players.length) {
-        const byEmail = new Map((await campaignPlayers()).map((p) => [p.email, p.user_id]));
+        const byEmail = new Map((await campaignPlayers()).map((p) => [p.email, p.character_id]));
         const unknown = block.players.filter((e) => !byEmail.has(e));
-        if (unknown.length) throw new Error(`jugadors que no són PJs de la campanya: ${unknown.join(', ')}`);
-        targetUserIds = block.players.map((e) => byEmail.get(e));
+        if (unknown.length) throw new Error(`jugadors sense personatge a la campanya: ${unknown.join(', ')}`);
+        targetCharacterIds = block.players.map((e) => byEmail.get(e));
       }
 
       const payload = {
@@ -691,7 +692,7 @@ function EntityEditor({ id, edit }) {
         turnLabel: turnLabel || undefined,
         // The block's own actions: always sent, so removing them all clears the web's options too.
         actionSelector: block.actions,
-        targetUserIds,
+        targetCharacterIds,
       };
 
       const webBase = requireEnvUrl('WEB_URL', process.env.WEB_URL);
