@@ -27,25 +27,27 @@
       "text": "Intenció espiritual de Mariñe de comandar els avantpassats difunts per protegir Burgui i venjar el seu estimat Ximún.",
       "why": "Força kàrmica de la sang i de l'amor que supera la màgia negra."
     },
-    "event.dia1.CadenesBlanques": {
+    "chapter.CadenesBlanques": {
       "text": "29 d'octubre: Esclata una sobtada tempesta de neu persistent que aïlla Burgui. La intensitat del temporal augmenta si un nadiu surt a l'exterior.",
       "why": "Primer vers profètic de Ximún ('El primer día presos por cadenas blancas')."
     },
-    "event.dia2.EsclauFidel": {
+    "chapter.LEsclauMésFildel": {
       "text": "30 d'octubre: A l'alba, els 15 gossos del poble embogeixen simultàniament i ataquen a mort els seus amos (15-25 vilatans ferits o morts).",
-      "why": "Segon vers de Ximún ('El segundo día seréis traicionados por vuestro esclavo más fiel')."
+      "why": "La rapidesa d'acció determina si moren 15 o 25 vilatans innocents."
     },
-    "event.dia3.NitTotsSants": {
+    "chapter.NitTotsSants": {
       "text": "Nit del 31 d'octubre a l'1 de novembre: L'obertura de la frontera entre el món terrenal i el món espiritual permet l'alçament dels morts.",
       "why": "Tercer vers de Ximún ('La noche del tercer día volveré, con aquellos que os han abandonado')."
     },
-    "event.bosc.VeusEmbogidores": {
+    "situation.VeusEmbogidores": {
       "text": "Cor acústic d'un centenar d'ànimes turmentades al bosc d'Elixe (suplicants, sensuals, terrorífiques) que atordeix els viatgers.",
-      "why": "Efecte del malefici de les ànimes atrapades al bosc; causa del col·lapse intel·lectual de Ximún."
+      "why": "Efecte del malefici de les ànimes atrapades al bosc; causa del col·lapse intel·lectual de Ximún.",
+      "optional": true
     },
-    "event.bosc.TrobadaSobrenatural": {
+    "situation.TrobadaSobrenatural": {
       "text": "Manifestacions de la natura màgica al bosc: sàtirs luxuriosos o bufons, mandràgores que xuclen la vitalitat o nimfes/fades a la font.",
-      "why": "Prova ambiental de la pulsió i la moralitat dels viatgers."
+      "why": "Prova ambiental de la pulsió i la moralitat dels viatgers.",
+      "optional": true
     },
     "cosmicStatistic.KarmicMatrix": {
       "text": "Monstre kàrmic multi-tentacular de Liber Daemonum que recull les pulsions, decisions i tirades dels jugadors per modular la trama.",
@@ -207,14 +209,15 @@
       "text": "Llogaret navarrès a la vora del riu Esca, format per masies disperses sense posada oficial.",
       "why": "Nucli central d'aïllament i tragèdia de l'aventura."
     },
-
     "situation.estable.InquietudBestiar": {
       "text": "Nit a l'estable: Els cavalls i el bestiar estan anormalment inquiets pel temporal que s'apropa, i un gos del paller gruny immòbil mirant cap a la foscor del bosc. Permet detectar el presagi sobre els animals o trobar una falç vella entre la palla.",
-      "why": "Variació menor de to ominós segons la decisió d'allotjament rústic (estable per 2 monedes de plata) a situation.HostalatgeBurgui."
+      "why": "Variació menor de to ominós segons la decisió d'allotjament rústic (estable per 2 monedes de plata) a situation.HostalatgeBurgui.",
+      "optional": true
     },
-    "situation.habitacio.LlarDeFocIXafarderies": {
+    "situation.hall.LlarDeFocIXafarderies": {
       "text": "Nit a l'habitació: La família amfitriona comparteix escudella calenta vora la llar de foc i xafarderies rurals, esmentant de passada el dol de Ximún per la mort de Mariñe fa mig any. Atorga +5% d'empatia social amb els veïns l'endemà.",
-      "why": "Variació menor de to costumista segons la decisió d'allotjament còmode (habitació per 1 moneda d'or) a situation.HostalatgeBurgui."
+      "why": "Variació menor de to costumista segons la decisió d'allotjament còmode (habitació per 1 moneda d'or) a situation.HostalatgeBurgui.",
+      "optional": true
     },
     "location.BoscElixe": {
       "text": "Espessa i fosca forest a 45 minuts de Burgui, plena de senderons cecs, petjades demoníques i silenci sepulcral d'ocells.",
@@ -255,7 +258,7 @@
     "location.28oct": {
       "text": "Vespre del 28 d'octubre."
     },
-    "situation.HostalatgeBurgui": {
+    "situation.EscollirHostalatgeBurgui": {
       "text": "Elecció de descans: pagar 2 monedes de plata per l'estable o 1 d'or per habitació.",
       "why": "Fixa les condicions físiques i financeres inicials dels PJs."
     },
@@ -273,10 +276,6 @@
     "location.30oct.matinada": {
       "text": "Matinada del 30 d'octubre."
     },
-    "chapter.LEsclauMésFidel": {
-      "text": "La profecía dels gossos, ataquen als vilatans.",
-      "why": "La rapidesa d'acció determina si moren 15 o 25 vilatans innocents."
-    },
     "situation.DefensaGossos": {
       "text": "Combat sobtat contra 5 gossos enfollits per defensar el poble.",
       "why": "La rapidesa d'acció determina si moren 15 o 25 vilatans innocents."
@@ -289,7 +288,7 @@
       "text": "Entrada al bosc i assalt de les Veus. Tirada de Racionalitat (-25%) llevat que es tapin les orelles amb cera o pa mastegat.",
       "why": "Un fracàs redueix les competències a la meitat i perd la iniciativa; una pífia redueix el personatge a un guiñapo tremolós."
     },
-    "situationTrobadesBosc": {
+    "situation.TrobadesBosc": {
       "text": "Superació d'encontres aleatoris al bosc: diplomàcia o combat amb sàtirs, alerta davant la mandràgora nena o respecte a les fades.",
       "why": "Condiciona l'obtenció d'ajut màgic (Sort de les fades) o pèrdua de vitalitat."
     },
@@ -310,21 +309,34 @@
       "why": "Desenllaç i recompensa: 35 punts d'aprenentatge per acabar, +20 punts per precipitar Elixe a l'Infern."
     },
     "narrativeBlock.ArribadaBurgui": {
-      "text": "La nevada s'intensifica mentre el sol cau rere les crestes pirinenques. Arribeu sangglaçats a la petita vila de Burgui. La taverna de l'hostal desprèn olor de caliu, fusta humida i guisat d'olla.",
+      "text": "La nevada s'intensifica mentre el sol cau rere les crestes pirinenques. Arribeu sangglaçats a la petita vila de Burgui. La taverna de l'hostal desprèn olor de caliu, fusta humida i guisat d'olla.\n\nA dins, l'hostalera Maria Helena us explica que podeu pagar 2 monedes de plata per l'estable o 1 d'or per habitació.",
       "why": "Inici del viatge forçat a aturar-se pel temporal.",
-      "status": "published",
-      "published": true,
       "actions": [
         {
           "id": "opt_escalfar",
-          "label": "Demanar vi calent i apropar-se a la llar de foc"
+          "type": "option",
+          "label": "Demanar vi calent i apropar-se a la llar de foc",
+          "block_id_on_success": "narrativeBlock.hall.LlarDeFocIXafarderies"
+        },
+        {
+          "id": "opt_demanar_estable",
+          "type": "option",
+          "label": "Demanar l'opció econòmica: estable",
+          "block_id_on_success": "narrativeBlock.estable.InquietudBestiar"
+        },
+        {
+          "id": "opt_demanar_hab",
+          "type": "option",
+          "label": "Demanar l'habitació",
+          "block_id_on_success": "narrativeBlock.hall.LlarDeFocIXafarderies"
         }
       ],
+      "status": "published",
+      "published": true,
       "active": false,
       "title": "Arribada a l'Hostalatge de Burgui"
     },
     "narrativeBlock.CadenesBlanques": {
-      "title": "Cadenes Blanques",
       "text": "Us desperta el silenci. Durant la nit, la neu ha colgat Burgui fins als ampits de les finestres, i el vent l'arrossega pels carrers com farina. El camí de Yesa ha desaparegut sota una paret blanca.\n\nA la cuina, els amfitrions parlen baix: mai no havia nevat així abans de Sant Martí. Quan el fill gran surt a buscar llenya, la tempesta s'alça amb un udol i el torna cap a dins a empentes, blanc de cap a peus.\n\nPel carrer, enmig de la torba, passa una figura enorme que crida en basc, sempre les mateixes paraules.",
       "why": "29 d'octubre. Primer vers: «presos per cadenes blanques».\n\n- La tempesta es fa més forta cada vegada que surt a fora un nadiu de Burgui. Amb els forasters no passa, però amb Antso s'alça a mitges, perquè té sang de Burgui. Es nota amb una tirada de Percepció × 3.\n- La figura és Ximún. Seguir-lo porta a la seva història i, si hi va Antso, a la conversa entre cosins (situation.CosiXimun).\n- Aquest matí la tia Gaxuxa demana a Fra Blasco que digui missa pels difunts: primera prova de Por per a Oria.",
       "actions": [
@@ -351,19 +363,239 @@
       "published": true,
       "active": false
     },
-    "narrativeBlock.TragediaElixe": {
+    "narrativeBlock.TragediaElixe.Ximun": {
       "text": "A la vora del foc de la llar, en Ximún, un gegant d'1'95 m de mirada perduda, es balanceja agitat i repeteix sense parar uns versos en basc. Els veïns s'hi miren amb por: «Abans no era així», murmura algú. «Era un mosso eixerit i valent, fins que va anar al bosc a matar la bruixa Elixe».",
       "why": "Descobreix la tragèdia d'Elixe i l'escapulari sagrat.",
-      "published": true,
+      "published": false,
       "actions": [
         {
           "id": "opt_escoltar",
           "label": "Escoltar amb atenció la cantinela de Ximún"
         }
       ],
-      "status": "published",
+      "status": "draft",
       "active": false,
       "title": "La Profecia de Ximún i el Malefici"
+    },
+    "narrativeBlock.TragediaElixe.Cosins": {
+      "text": "Antso el crida pel nom, en basc, com quan éreu criatures: «Ximun! Ximuntxo!»\n\nEls versos s'aturen a mitja paraula. El gegant es gira a poc a poc. Té la cara mullada de neu, o de llàgrimes. Mira Antso: primer l'ull bo, després la pell que li tapa l'ull tort. Per un instant, la seva mirada torna a ser la d'abans.\n\n—Antsotxo... Has crescut.\n\nParla en basc, a trossos, com si cada paraula li costés pujar d'un pou. Els altres no n'entenen ni una.\n\n—La Mariñe cremava de febre. Vaig pujar a Leire. Els monjos em van donar la cosa beneïda: «Posa-l'hi al coll i ja no podrà fer mal».\n\nAssenyala l'anella a mig fer, sobre l'enclusa.\n\n—Aquesta em va sortir torta. L'altra la vaig reblar al seu coll, sota la terra de la cabana. Ben fort, perquè no se la pogués treure mai.\n\nAgafa la mà d'Antso amb les seves, enormes i gelades.\n\n—Però no calla, Antsotxo. Cada nit em crida des de sota la terra. Diu que el bosc és seu. Diu que tu tens la meva sang.\n\nDesprés la llum se li apaga dels ulls, i torna als versos.",
+      "why": "Èxit d'Antso a la tirada de opt_cosi (Empatía o Memòria) de narrativeBlock.CadenesBlanques.SeguirXimun. Desenvolupa situation.CosiXimun.\n\n- Revela que Elixe és enterrada sota la cabana, amb l'escapulari reblat al coll amb una anella de ferro d'aquesta farga (item.AnellaFerro), i que Ximún la sent cada nit.\n- Ximún creu que l'escapulari la reté i que va fer bé. No sap que és justament el que la lliga a la terra (item.MisteriEscapulari). Si ho descobreixen, Antso haurà de desfer el que va fer el seu cosí.\n- Antso pot pensar en les eines dels monjos que porta al carro (item.EinesLeire): són fetes per obrir una anella com aquesta.\n- «Tu tens la meva sang»: Elixe vol el cos d'Antso. És el primer avís del seu destí terrible, convertir-se en un segon Ximún.\n- Si Antso jura venjança, alimenta la seva Ira a la Karmic Matrix.\n- La conversa és en basc: només Antso l'entén, i decideix què n'explica als altres.",
+      "props": [
+        ["Opció", "opt_cosi"],
+        ["Bloc", "narrativeBlock.CadenesBlanques.SeguirXimun"]
+      ],
+      "actions": [
+        {
+          "id": "opt_jurar",
+          "type": "option",
+          "label": "Jurar-li que la faràs callar per sempre"
+        },
+        {
+          "id": "opt_eines",
+          "type": "option",
+          "label": "Pensar en les eines dels monjos que portes al carro"
+        },
+        {
+          "id": "opt_explicar",
+          "type": "option",
+          "label": "Explicar als altres què ha dit en Ximún"
+        }
+      ],
+      "optional": true,
+      "status": "published",
+      "published": true,
+      "characters": [3],
+      "active": false,
+      "title": "Sang de la Mateixa Farga"
+    },
+    "narrativeBlock.TragediaElixe.Cosins.Jurament": {
+      "title": "El Jurament a la Farga",
+      "text": "Antso estreny les mans del seu cosí i li parla a cau d'orella, en basc:\n\n—Ximuntxo, escolta'm. La faré callar. Per la Mariñe i per tu. Ho juro per la sang que tenim.\n\nXimún s'atura. Per primer cop, deixa els versos sense que ningú l'hi demani. Les mans se li tanquen com unes tenalles.\n\n—No. No hi vagis. Ella vol això. Vol que hi vagis.\n\nA fora, el vent s'alça d'un cop i fa petar la porta de la farga. Enmig del xiulet, Antso sent una rialla de dona, molt a prop, com si fos aquí dins. Ningú més no l'ha sentida.\n\nQuan torna a mirar el seu cosí, Ximún ja recita els versos, més de pressa que abans.",
+      "why": "Antso tria opt_jurar a narrativeBlock.TragediaElixe.Cosins.\n\n- El jurament alimenta la seva pulsió d'Ira a la Karmic Matrix (cosmicStatistic.KarmicMatrix).\n- Elixe l'ha sentit. És el primer cop que Antso sent la seva veu: el seu destí terrible, convertir-se en un segon Ximún, s'acosta.\n- Suggeriment: tirada de RR. Si falla, aquesta nit somia amb una cabana enmig del bosc i una dona que l'espera.\n- L'avís de Ximún («Ella vol que hi vagis») és veritat, però no els serveix de res: només Antso pot obrir l'anella.",
+      "props": [
+        ["Opció", "opt_jurar"],
+        ["Bloc", "narrativeBlock.TragediaElixe.Cosins"]
+      ],
+      "actions": [
+        {
+          "id": "opt_tornar",
+          "type": "option",
+          "label": "Tornar a l'hostal",
+          "block_id_on_success": "narrativeBlock.Sobretaula"
+        }
+      ],
+      "optional": true,
+      "characters": [3],
+      "status": "published",
+      "published": true,
+      "active": true
+    },
+    "narrativeBlock.TragediaElixe.Cosins.Eines": {
+      "title": "Un Cisell per a una Anella",
+      "text": "Antso mira l'anella torta sobre l'enclusa. Fa un dit de gruix: ferro dolç, doblegat en calent.\n\nI pensa en el carro. Al fons, embolicades en un sac de lli, hi ha les eines que els monjos de Leire li van encarregar: unes tenalles de bec llarg, dues llimes i un cisell de tall en fred. Quan les va forjar, no va entendre per què uns monjos volien un cisell així.\n\nAra li sembla fet a mida per a aquesta anella.\n\nSi els monjos van donar l'escapulari a Ximún, per què li van encarregar a ell les eines per obrir-ne l'anella?",
+      "why": "Antso tria opt_eines a narrativeBlock.TragediaElixe.Cosins.\n\n- Lliga les eines de Leire (item.EinesLeire) amb l'anella de ferro (item.AnellaFerro). No cal tirada: amb Artesanía (Herrería) 80 %, Antso sap que el cisell obrirà l'anella en 1 assalt.\n- Apunta al misteri de l'escapulari (item.MisteriEscapulari): potser cal treure'l.\n- Que els monjos sabessin que caldria obrir l'anella és un afegit d'aquest bloc. Queda com a pregunta oberta: Leire ho sabia o ho temia?",
+      "props": [
+        ["Opció", "opt_eines"],
+        ["Bloc", "narrativeBlock.TragediaElixe.Cosins"]
+      ],
+      "actions": [
+        {
+          "id": "opt_tornar",
+          "type": "option",
+          "label": "Tornar a l'hostal",
+          "block_id_on_success": "narrativeBlock.Sobretaula"
+        }
+      ],
+      "optional": true,
+      "characters": [3],
+      "status": "published",
+      "published": true,
+      "active": true
+    },
+    "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+      "title": "El Nom que No s'ha de Dir",
+      "text": "Antso es gira cap als altres i tradueix, a poc a poc, buscant les paraules: la Mariñe i les febres, els monjos de Leire, la cosa beneïda, l'anella reblada al coll de la bruixa, sota la terra d'una cabana del bosc.\n\nQuan diu el nom d'Elixe, Ximún gemega i s'arronsa com una criatura.\n\nA la porta de la farga hi ha n'Arkaitz, el veí, amb la neu fins als genolls. Fa estona que escolta, i està blanc com la paret.\n\n—No digueu aquest nom aquí —diu—. Al poble ja en tenim prou amb un boig.\n\nSe'n va de pressa. Abans que s'acabi el dia, tot Burgui sabrà que els forasters pregunten per la bruixa.",
+      "why": "Antso tria opt_explicar a narrativeBlock.TragediaElixe.Cosins. El grup comparteix la informació.\n\n- Antso decideix què tradueix. Pot callar el «tu tens la meva sang».\n- Xoana, amb Conocimiento Mágico 50 %, pot entendre la paradoxa de l'escapulari: un objecte sagrat sobre un cos condemnat reté l'ànima a la terra (item.MisteriEscapulari). Oria, que sap llatí i els rituals, també hi pot dir la seva.\n- El poble sap que els forasters investiguen: més esperança i més recel. Prepara la súplica dels vilatans (narrativeBlock.SuplicaVilatans).",
+      "props": [
+        ["Opció", "opt_explicar"],
+        ["Bloc", "narrativeBlock.TragediaElixe.Cosins"]
+      ],
+      "actions": [
+        {
+          "id": "opt_entendre",
+          "type": "roll",
+          "label": "Entendre què fa un escapulari sobre el coll d'una bruixa (Conocimiento Mágico)",
+          "block_id_on_success": "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre"
+        },
+        {
+          "id": "opt_tornar",
+          "type": "option",
+          "label": "Tornar a l'hostal",
+          "block_id_on_success": "narrativeBlock.Sobretaula"
+        }
+      ],
+      "optional": true,
+      "status": "published",
+      "published": true,
+      "active": true
+    },
+    "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre": {
+      "title": "De Animabus Ligatis",
+      "text": "Mentre Antso tradueix, Oria —Fra Blasco, per a tothom— sent com se li glaça l'esquena sota l'hàbit.\n\nHo ha llegit. A Jaca, a la biblioteca del capítol, en un quadern de pergamí que un canonge guardava sota clau: «De animabus ligatis». Les ànimes lligades.\n\nUn objecte beneït posat sobre un cos que ha renegat de Déu no el santifica: l'encadena. El cel no l'admet, l'infern no la pot prendre, i l'ànima queda presa a la terra, com un gos lligat a la porta. I cada nit que passa, el gos estira més la cadena.\n\nOria recorda també l'última pàgina, la que el canonge llegia en veu baixa. Per deslligar-la cal treure-li l'objecte del damunt. I mentre algú l'hi treu, un altre ha de dir l'ofici de difunts en llatí, perquè l'ànima no s'aferri a qui la deslliga i se l'endugui avall.\n\nQuan aixeca els ulls, els altres la miren. Esperen que el frare digui alguna cosa.",
+      "why": "Èxit d'Oria a opt_entendre (Conocimiento Mágico) a narrativeBlock.TragediaElixe.Cosins.Explicar, amb un 3 %. Resol el misteri de l'escapulari (item.MisteriEscapulari).\n\n- Oria entén la paradoxa: l'escapulari reté l'ànima d'Elixe a la terra, i cal arrencar-l'hi per enviar-la a l'Infern.\n- Sap també el seu paper decisiu: resar en llatí mentre s'arrenca l'escapulari (situation.TreientEscapulariDeLAmagatall). Sense l'oració, l'ànima pot arrossegar qui la toca.\n- «Cada nit el gos estira més la cadena»: l'esperit s'enforteix fins a Tots Sants (narrativeBlock.ResolucioTotsSants).\n- Posa a prova la seva Por (intention.pj.OriaAmagar). Si ho explica, el poble voldrà que Fra Blasco encapçali l'exorcisme. Si calla, el grup no sabrà que cal l'oració.\n- El tractat «De animabus ligatis» i el canonge de Jaca són afegits d'aquest bloc.",
+      "props": [
+        ["Opció", "opt_entendre"],
+        ["Resultat", "Èxit"],
+        ["Bloc", "narrativeBlock.TragediaElixe.Cosins.Explicar"]
+      ],
+      "actions": [
+        {
+          "id": "opt_parlar",
+          "type": "option",
+          "label": "Explicar-ho al grup, amb la veu de Fra Blasco",
+          "excludes": ["opt_callar"],
+          "block_id_on_success": "narrativeBlock.Sobretaula"
+        },
+        {
+          "id": "opt_callar",
+          "type": "option",
+          "label": "Callar, per no cridar l'atenció",
+          "excludes": ["opt_parlar"],
+          "block_id_on_success": "narrativeBlock.Sobretaula"
+        }
+      ],
+      "optional": true,
+      "characters": [6],
+      "status": "published",
+      "published": true,
+      "active": true
+    },
+    "narrativeBlock.TragediaElixe.Veins": {
+      "text": "El veí és n'Arkaitz, un home sec amb una pell d'ovella a les espatlles. Primer no vol parlar: mira Ximún des de la porta de la farga i escup a la neu. Però %PJ% sap trobar les paraules, i al final ell s'hi recolza i parla sense treure els ulls de l'enclusa.\n\n«Era el millor mosso de la vall. Aquesta farga era seva. Per Sant Joan s'havia de casar amb la Mariñe.» Calla una estona. «Al bosc hi vivia una dona, l'Elixe. Curava, deien. Després van venir les febres: primer les criatures, després la Mariñe.»\n\n«En Ximún va pujar a Leire, a parlar amb els monjos. Va tornar amb una cosa beneïda embolicada en un drap, i es va tancar aquí dos dies, picant ferro. Després se'n va anar al bosc, sol, a matar la bruixa.» En Joanes es frega les mans. «Va tornar al cap d'una setmana. Les febres es van acabar. Però ell ja no hi era. Només li han quedat aquests versos.»\n\n«I d'ençà, quan bufa del nord, el bosc plora.»",
+      "why": "Versió del poble sobre la tragèdia d'Elixe. Hi arriba qui passa la tirada d'Elocuencia de narrativeBlock.CadenesBlanques.SeguirXimun (opció opt_vei).\n\n- En Joanes sap que la Mariñe va morir de les febres fa mig any, que Ximún va anar a Leire, va forjar alguna cosa en aquesta farga, va pujar sol al bosc a matar Elixe i en va tornar boig. També sap que les febres van parar.\n- No sap què va fer Ximún al bosc: que va enterrar Elixe sota la cabana amb l'escapulari reblat al coll amb una anella de ferro (item.AnellaFerro). Això només ho pot explicar Ximún (situation.CosiXimun).\n- Amb una tirada de Leyendas o Conocimiento Mágico (item.MisteriEscapulari), un PJ pot intuir que un objecte sagrat sobre el cos d'una bruixa no la salva: la reté a la terra.\n- Que la farga fos de Ximún és un afegit d'aquest bloc: lliga la Farga Freda amb l'anella de ferro.",
+      "props": [
+        ["Opció", "opt_vei"],
+        ["Bloc", "narrativeBlock.CadenesBlanques.SeguirXimun"]
+      ],
+      "actions": [
+        {
+          "id": "opt_bosc",
+          "type": "option",
+          "label": "Preguntar on vivia l'Elixe",
+          "block_id_on_success": "narrativeBlock.TragediaElixe.Veins.Bosc"
+        },
+        {
+          "id": "opt_escapulari",
+          "type": "roll",
+          "label": "Pensar què pot fer una cosa beneïda sobre una bruixa (Leyendas o Conocimiento Mágico)",
+          "block_id_on_success": "narrativeBlock.TragediaElixe.Veins.Escapulari.Exit",
+          "block_id_on_failure": "narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas"
+        }
+      ],
+      "optional": true,
+      "status": "published",
+      "active": false,
+      "published": true,
+      "title": "El que en Diu el Poble"
+    },
+    "narrativeBlock.TragediaElixe.Veins.Bosc": {
+      "title": "Riu Amunt, on Ningú No Hi Va",
+      "text": "N'Arkaitz assenyala amb la barbeta cap al nord, on la vall s'estreny entre faigs negres.\n\n«Riu amunt, mig dia de camí. Hi ha una cabana en una clariana, sota una roca grossa. Ningú no hi va. Els pastors fan la volta per l'altre vessant, perquè diuen que al bosc se senten veus que et criden pel nom.»\n\nAbaixa la veu.\n\n«El meu cunyat va pujar a buscar una ovella abans de les neus. Diu que de la xemeneia en sortia fum. Fum blanc. I allà dalt no hi viu ningú, d'ençà que en Ximún va baixar.»\n\nS'ho mira una estona, com si fos la primera vegada que us veu.\n\n«Nosaltres no podríem ni arribar al pont amb aquest vent», diu. I no diu res més.",
+      "why": "%PJ% tria opt_bosc a narrativeBlock.TragediaElixe.Veins.\n\n- Situa el Bosc d'Elixe (location.BoscElixe) i la cabana (location.CabanaBruixa): riu amunt, mig dia de camí amb bon temps. Amb la neu, més.\n- Les veus que criden pel nom anticipen les Veus Embogidores del bosc.\n- El fum blanc delata l'Iditxa (character.npc.Iditxa), que viu a la cabana disfressada d'anciana.\n- N'Arkaitz intueix que els forasters sí que poden passar la tempesta. És la llavor de la súplica dels vilatans (narrativeBlock.SuplicaVilatans).\n- El cunyat i el fum vist abans de les neus són afegits d'aquest bloc.",
+      "props": [
+        ["Opció", "opt_bosc"],
+        ["Bloc", "narrativeBlock.TragediaElixe.Veins"]
+      ],
+      "actions": [
+        {
+          "id": "opt_tornar",
+          "type": "option",
+          "label": "Tornar a l'hostal",
+          "block_id_on_success": "narrativeBlock.Sobretaula"
+        }
+      ],
+      "optional": true,
+      "status": "draft"
+    },
+    "narrativeBlock.TragediaElixe.Veins.Escapulari.Exit": {
+      "title": "Ni el Cel ni l'Infern",
+      "text": "%PJ% ho rumia mentre n'Arkaitz parla. Una cosa beneïda al coll d'una bruixa morta...\n\nLes relíquies i els escapularis lliguen l'ànima a qui els porta: per això es posen als difunts que han de reposar en sagrat. Però l'Elixe s'havia venut al Maligne. El cel no la vol. L'infern la reclama. I l'escapulari la reté entre tots dos.\n\nAquí. Al bosc. A tocar de Burgui.\n\nEn Ximún no la va vèncer. La va encadenar a la terra. I potser per això el bosc plora quan bufa del nord.",
+      "why": "Èxit a opt_escapulari (Leyendas o Conocimiento Mágico) a narrativeBlock.TragediaElixe.Veins. Resol el misteri de l'escapulari (item.MisteriEscapulari).\n\n- %PJ% entén la paradoxa: l'escapulari sagrat (item.EscapulariSagrat) reté l'ànima d'Elixe (character.npc.ElixeAnima) a la terra. Per enviar-la a l'Infern cal arrencar-l'hi.\n- Encara no sap on és el cos ni com està subjecte l'escapulari: això ho sap Ximún (situation.CosiXimun) o la carta de la cambra fúnebre.\n- Si comparteix la idea amb el grup, el pla d'anar a la cabana deixa de ser una venjança i esdevé un alliberament.",
+      "props": [
+        ["Opció", "opt_escapulari"],
+        ["Resultat", "Èxit"],
+        ["Bloc", "narrativeBlock.TragediaElixe.Veins"]
+      ],
+      "actions": [
+        {
+          "id": "opt_tornar",
+          "type": "option",
+          "label": "Tornar a l'hostal",
+          "block_id_on_success": "narrativeBlock.Sobretaula"
+        }
+      ],
+      "optional": true,
+      "status": "draft"
+    },
+    "narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas": {
+      "title": "Una Cosa Beneïda",
+      "text": "%PJ% ho rumia mentre n'Arkaitz parla. Una cosa beneïda al coll d'una bruixa morta...\n\nLa resposta sembla senzilla: els monjos de Leire saben el que es fan. Una cosa beneïda guarda del mal. Si en Ximún l'hi va posar, la bruixa no pot fer res. Les febres es van acabar, no?\n\nEl pobre Ximún va veure coses que un home no hauria de veure, i el cap no li ha aguantat. Res més. I la neu és neu: a les muntanyes, a vegades, neva aviat.\n\nA fora, el vent bufa del nord.",
+      "why": "Fracàs a opt_escapulari (Leyendas o Conocimiento Mágico) a narrativeBlock.TragediaElixe.Veins.\n\n- %PJ% creu que l'escapulari protegeix contra Elixe i que el perill ja ha passat. És la mateixa idea falsa que la carta mal llegida (narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Fracas).\n- Si troben el cos, poden dubtar a arrencar l'escapulari, i això deixa el camí obert a l'ànima d'Elixe (character.npc.ElixeAnima).\n- Un altre PJ o una altra pista (Ximún, la carta, Xoana) pot corregir la idea més endavant.",
+      "props": [
+        ["Opció", "opt_escapulari"],
+        ["Resultat", "Fracàs"],
+        ["Bloc", "narrativeBlock.TragediaElixe.Veins"]
+      ],
+      "actions": [
+        {
+          "id": "opt_tornar",
+          "type": "option",
+          "label": "Tornar a l'hostal",
+          "block_id_on_success": "narrativeBlock.Sobretaula"
+        }
+      ],
+      "optional": true,
+      "status": "draft"
     },
     "narrativeBlock.EsclauFidel": {
       "title": "L'Esclau més Fidel",
@@ -475,54 +707,11 @@
       "active": false
     },
     "narrativeBlock.ResolucioTotsSants": {
-      "title": "La Nit de Tots Sants",
-      "text": "Al capvespre del 31, les dones de Burgui pugen al cementiri amb espelmes i pa de difunts, com cada any. Les flames tremolen sobre les tombes, i la de Mariñe en té més que cap altra.\n\nEn Ximún s'hi asseu al costat, a la neu, amb les mans grosses sobre els genolls. No recita res. Per primer cop en mig any, calla.\n\nQuan la campana toca mitjanit, aixeca el cap i mira cap al bosc.",
-      "why": "Desenllaç. El text serveix per a les dues branques.\n\n- Si Elixe ha caigut a l'Infern: la tempesta ha parat i les Veus han callat. Ximún diu el nom d'Antso i recupera el seny a poc a poc. A l'alba, Fra Blasco ha de dir la missa de difunts.\n- Si no: Elixe arriba del bosc amb el seu cadàver o amb el cos que hagi posseït, i alça els morts. Guiats per Mariñe, els morts de Burgui l'esquarteren a ella i a l'Iditxa.\n- Si Elixe és dins Antso, els morts dubten i és Ximún qui l'abraça fins que tots dos cauen a la neu. Si és dins Xoana, fuig cap a Galícia.\n- El Réquiem d'Oria abans de mitjanit fa que cap veí viu no prengui mal.",
-      "actions": [
-        {
-          "id": "opt_requiem",
-          "type": "roll",
-          "label": "Fra Blasco: cantar el Réquiem al cementiri"
-        },
-        {
-          "id": "opt_cosi",
-          "type": "option",
-          "label": "Antso: seure al costat de Ximún"
-        },
-        {
-          "id": "opt_vetllar",
-          "type": "option",
-          "label": "Vetllar a la porta del cementiri amb les armes a punt"
-        }
-      ],
-      "status": "published",
-      "published": true,
+      "text": "Resolució la nit de Tots Sants: la tempesta s'esvaeix i Burgui recobra la calma, o bé els morts liderats per Mariñe s'alcen per venjar el seu destí.",
+      "why": "Desenllaç de la crònica kàrmica segons el desenllaç de les accions dels personatges.",
+      "status": "draft",
+      "published": false,
       "active": false
-    },
-    "narrativeBlock.VigilanciaEstables": {
-      "text": "Bernat s'ha separat de la sala principal per revisar els cavalls als estables posteriors. Rere el torb de la tempesta, una presència demoníaca i un grup de gossos feréstecs amb ulls de sofre envolten la quadra.\n\nEl cavall renilla amb terror i la fusta de la porta comença a cedir davant les urpes.",
-      "why": "Separació de PJs: Bernat afronta el perill físic als estables.",
-      "published": true,
-      "actions": [
-        {
-          "id": "opt_espasa",
-          "type": "roll",
-          "label": "Desenvainar l'espasa toledana i plantar cara a la bèstia líder (Tirada d'Espasa)"
-        },
-        {
-          "id": "opt_barricada",
-          "type": "option",
-          "label": "Reforçar la tranca de la porta amb una biga de roure"
-        },
-        {
-          "id": "opt_torxa",
-          "type": "bravery",
-          "label": "Prendre una torxa d'oli i llançar flames cap a les ombres"
-        }
-      ],
-      "status": "published",
-      "active": false,
-      "title": "La Vigilància dels Estables i les Feres"
     },
     "narrativeBlock.HerbesCambraFunebre": {
       "text": "Mentre en Bernat és als estables, la Clara ha pujat al pis superior cercant llenya seca. En una cambra en penombra descobreix un bagul obert d'on brolla una aroma intensa.\n\nRere les ampolles hi ha una carta tacada de cera vermella.",
@@ -541,9 +730,10 @@
           "block_id_on_success": "narrativeBlock.HerbesCambraFunebre.ExaminarCarta"
         }
       ],
-      "status": "published",
-      "published": true,
+      "status": "draft",
+      "published": false,
       "active": false,
+      "optional": true,
       "title": "El Misteri de les Herbes a la Cambra Fúnebre"
     },
     "narrativeBlock.HerbesCambraFunebre.ExaminarBagul": {
@@ -553,8 +743,8 @@
         ["Opció", "opt_olor"],
         ["Bloc", "narrativeBlock.HerbesCambraFunebre"]
       ],
-      "status": "published",
-      "published": true,
+      "status": "draft",
+      "published": false,
       "actions": [
         {
           "id": "plantes",
@@ -562,7 +752,8 @@
           "label": "Tirada de Coneixement Vegetal"
         }
       ],
-      "active": false
+      "active": false,
+      "optional": true
     },
     "narrativeBlock.HerbesCambraFunebre.ExaminarCarta": {
       "text": "La Clara trenca el segell de cera vermella. La carta porta el nom d'Elixe.",
@@ -571,8 +762,8 @@
         ["Opció", "opt_carta"],
         ["Bloc", "narrativeBlock.HerbesCambraFunebre"]
       ],
-      "status": "published",
-      "published": true,
+      "status": "draft",
+      "published": false,
       "actions": [
         {
           "id": "opt_llegir_carta",
@@ -582,17 +773,8 @@
           "block_id_on_failure": "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Fracas"
         }
       ],
-      "active": false
-    },
-    "playerAction.HerbesCambraFunebre.ExaminarBagul.ClaraDeYesa.plantes": {
-      "text": "Tirada de Coneixement Vegetal",
-      "status": "published",
-      "props": [
-        ["Jugador", "Clara de Yesa"],
-        ["Personatge", "Clara de Yesa"],
-        ["Tirada", "1d100: 91%"],
-        ["Opció", "plantes"]
-      ]
+      "active": false,
+      "optional": true
     },
     "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Exit": {
       "text": "Els dits de la Clara aparten l'espígol podrit i troben, al fons del bagul, arrels d'acònit embolicades en drap negre i un flascó de líquid espès que fa olor de mel i de mort.\n\nNo són remeis de cap remeiera: són els ingredients d'un beuratge per doblegar la voluntat.",
@@ -601,20 +783,22 @@
         ["Resultat", "Èxit"],
         ["Tirada", "playerAction.HerbesCambraFunebre.ExaminarBagul.ClaraDeYesa.plantes"]
       ],
-      "status": "published",
-      "published": true,
+      "status": "draft",
+      "published": false,
       "active": false,
+      "optional": true,
       "title": "L'Acònit Reconegut"
     },
     "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Fracas": {
       "title": "La Pols que Adorm els Dits",
-      "text": "La Clara remena els farcells sense reconèixer-ne cap. Una pols fina se li enganxa als dits i, en fregar-se la cara, sent una fiblada gelada als llavis.\n\nUn formigueig li adorm les mans i el cap li roda. Surt de la cambra convençuda que només ha trobat les herbes velles d'alguna curandera.",
-      "why": "Fracàs a la tirada de Coneixement Vegetal.\n\n- La Clara pateix una lleu intoxicació d'acònit: penalitzador a les tirades de destresa fins a l'alba.\n- No reconeixerà el beuratge de l'Iditxa: el grup serà més vulnerable al seu engany.",
+      "text": "%PJ% remena els farcells sense reconèixer-ne cap. Una pols fina se li enganxa als dits i, en fregar-se la cara, sent una fiblada gelada als llavis.\n\nUn formigueig li adorm les mans i el cap li roda. Surt de la cambra convençuda que només ha trobat les herbes velles d'alguna curandera.",
+      "why": "Fracàs a la tirada de Coneixement Vegetal.\n\n- %PJ% pateix una lleu intoxicació d'acònit: penalitzador a les tirades de destresa fins a l'alba.\n- No reconeixerà el beuratge de l'Iditxa: el grup serà més vulnerable al seu engany.",
       "status": "draft",
       "props": [
         ["Resultat", "Fracàs"],
         ["Tirada", "playerAction.HerbesCambraFunebre.ExaminarBagul.ClaraDeYesa.plantes"]
-      ]
+      ],
+      "optional": true
     },
     "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Exit": {
       "text": "A la llum de l'espelma, la Clara desxifra la lletra atapeïda, barreja de llatí i èuscar. La carta parla d'Elixe: el seu cos jau sota el terra d'una cabana del bosc, i l'escapulari que li penja del coll encadena la seva ànima a aquesta terra.\n\nL'última línia és una ordre: «Que ningú no li arrenqui abans de Tots Sants».",
@@ -623,96 +807,22 @@
         ["Resultat", "Èxit"],
         ["Tirada", "Llegir i Escriure (o Llatí)"]
       ],
-      "status": "published",
-      "published": true,
+      "status": "draft",
+      "published": false,
       "active": false,
+      "optional": true,
       "title": "Les Paraules sota la Cera"
     },
     "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Fracas": {
       "title": "La Carta Mal Llegida",
-      "text": "La tinta s'ha corregut i la lletra és estranya. La Clara només n'arrenca fragments: «Elixe», «escapulari», «Tots Sants», «protegeix».\n\nEn treu una conclusió tranquil·litzadora i falsa: l'escapulari és un amulet que guarda de la bruixa, i cal conservar-lo.",
-      "why": "Fracàs a la tirada de Llegir i Escriure (o Llatí).\n\n- La Clara creu que l'escapulari protegeix contra Elixe, quan en realitat la reté a la terra.\n- Si el grup troba el cos, pot dubtar a arrencar-lo, i això deixa el camí obert a la possessió.",
+      "text": "La tinta s'ha corregut i la lletra és estranya. %PJ% només n'arrenca fragments: «Elixe», «escapulari», «Tots Sants», «protegeix».\n\nEn treu una conclusió tranquil·litzadora i falsa: l'escapulari és un amulet que guarda de la bruixa, i cal conservar-lo.",
+      "why": "Fracàs a la tirada de Llegir i Escriure (o Llatí).\n\n- %PJ% creu que l'escapulari protegeix contra Elixe, quan en realitat la reté a la terra.\n- Si el grup troba el cos, pot dubtar a arrencar-lo, i això deixa el camí obert a la possessió.",
       "status": "draft",
       "props": [
         ["Resultat", "Fracàs"],
         ["Tirada", "Llegir i Escriure (o Llatí)"]
-      ]
-    },
-    "playerAction.TragediaElixe.ClaraDeYesa.opt_escoltar": {
-      "text": "Escoltar amb atenció la cantinela de Ximún",
-      "status": "published",
-      "props": [
-        ["Jugador", "Clara de Yesa"],
-        ["Personatge", "Clara de Yesa"],
-        ["Opció", "opt_escoltar"]
-      ]
-    },
-    "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_olor": {
-      "text": "Examinar el bagul a la cerca de la font de l'olor",
-      "status": "published",
-      "props": [
-        ["Jugador", "Clara de Yesa"],
-        ["Personatge", "Clara de Yesa"],
-        ["Opció", "opt_olor"]
-      ]
-    },
-    "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_carta": {
-      "text": "Examinar la carta",
-      "status": "published",
-      "props": [
-        ["Jugador", "Clara de Yesa"],
-        ["Personatge", "Clara de Yesa"],
-        ["Opció", "opt_carta"]
-      ]
-    },
-    "playerAction.HerbesCambraFunebre.ExaminarCarta.ClaraDeYesa.opt_llegir_carta": {
-      "text": "Intentar llegir (tirada de llatí)",
-      "status": "published",
-      "props": [
-        ["Jugador", "Clara de Yesa"],
-        ["Personatge", "Clara de Yesa"],
-        ["Tirada", "1d100: 39%"],
-        ["Opció", "opt_llegir_carta"]
-      ]
-    },
-    "playerAction.HerbesCambraFunebre.ExaminarCarta.BernatDAran.opt_llegir_carta": {
-      "text": "Intentar llegir (tirada de llatí)",
-      "status": "published",
-      "props": [
-        ["Jugador", "Bernat d'Aran"],
-        ["Personatge", "Bernat d'Aran"],
-        ["Tirada", "1d100: 50%"],
-        ["Opció", "opt_llegir_carta"]
-      ]
-    },
-    "playerAction.HerbesCambraFunebre.ExaminarCarta.Exit.ClaraDeYesa.a38": {
-      "text": "Baixo als estables a dir-li al Bernat",
-      "status": "published",
-      "props": [
-        ["Jugador", "Clara de Yesa"],
-        ["Personatge", "Clara de Yesa"]
-      ]
-    },
-    "playerAction.VigilanciaEstables.BernatDAran.opt_barricada": {
-      "text": "Reforçar la tranca de la porta amb una biga de roure",
-      "status": "published",
-      "props": [
-        ["Jugador", "Bernat d'Aran"],
-        ["Personatge", "Bernat d'Aran"],
-        ["Opció", "opt_barricada"]
-      ]
-    },
-    "narrativeBlock.VigilanciaEstables.Barricada": {
-      "text": "En Bernat encaixa la biga de roure sota la tranca just quan una envestida fa saltar estelles de la porta. La fusta gemega però aguanta. A fora, les urpes rasquen i els grunyits ronden la quadra, buscant una escletxa.\n\nLlavors s'obre la porteta que dona a l'hostal: és la Clara, amb una espelma i la carta de cera vermella a la mà. En aquell mateix instant els grunyits paren en sec. Només queda el xiulet del torb i la respiració esverada del cavall.",
-      "why": "Convergència de PJs: en Bernat i la Clara es retroben als estables.\n\n- Els gossos no són bèsties qualsevol: serveixen Elixe i la seva serventa. Callen perquè reconeixen l'olor de la cera i de les herbes de la cambra, que la Clara porta a sobre, o perquè algú els ha cridat.\n- El silenci és més inquietant que l'atac: anticipa l'Esclau Fidel i que els gossos tornaran.\n- Bon moment perquè la Clara comparteixi amb en Bernat el que ha llegit a la carta.",
-      "props": [
-        ["Opció", "opt_barricada"],
-        ["Bloc", "narrativeBlock.VigilanciaEstables"]
       ],
-      "status": "published",
-      "published": true,
-      "active": true,
-      "title": "La Biga de Roure i el Silenci"
+      "optional": true
     },
     "character.pj.Antso": {
       "type": "uml",
@@ -797,11 +907,13 @@
     },
     "situation.CosiXimun": {
       "text": "Antso parla en basc amb Ximún (Empatia o Memòria). Si en surt, Ximún revela l'anella de ferro i que sent Elixe.",
-      "why": "Moment decisiu d'Antso. Pista que permet preparar l'arrencada de l'escapulari."
+      "why": "Moment decisiu d'Antso. Pista que permet preparar l'arrencada de l'escapulari.",
+      "optional": true
     },
     "item.CarnAdormidora": {
       "text": "La nit del 29, Xoana prepara carn amb Bebedizo de Sueños i la reparteix d'amagat per les masies.",
-      "why": "Moment decisiu de Xoana. Cada gos adormit és una víctima menys a l'alba."
+      "why": "Moment decisiu de Xoana. Cada gos adormit és una víctima menys a l'alba.",
+      "optional": true
     },
     "situation.UrracaEmbogeix": {
       "text": "PC4b: A l'alba del 30 la mona de Pelayo també embogeix. Matar-la o retenir-la.",
@@ -809,15 +921,18 @@
     },
     "situation.RequiemVeus": {
       "text": "Oria canta el Réquiem al bosc i fa callar les Veus una hora, a risc de delatar-se.",
-      "why": "Moment decisiu d'Oria al bosc; marca Por."
+      "why": "Moment decisiu d'Oria al bosc; marca Por.",
+      "optional": true
     },
     "situation.OriaImmune": {
       "text": "La poció de Dominació no afecta Oria. L'Iditxa revela que és dona. Si Pelayo o Antso són dominats, Oria i Xoana han d'actuar.",
-      "why": "Moment decisiu d'Oria i Xoana a la cabana."
+      "why": "Moment decisiu d'Oria i Xoana a la cabana.",
+      "optional": true
     },
     "situation.PacteXoana": {
       "text": "Elixe ofereix a Xoana un pacte a cau d'orella: venjança contra el marit a canvi del seu cos.",
-      "why": "Destí terrible de Xoana si accepta."
+      "why": "Destí terrible de Xoana si accepta.",
+      "optional": true
     },
     "situation.TreientEscapulariDeLAmagatall": {
       "text": "PC10b: Obrir l'anella (Antso, Xoana o a cops), resar en llatí (Oria) i arrencar l'escapulari (un PJ o Doña Urraca).",
@@ -844,10 +959,10 @@
           "label": "Esperar que Fra Blasco comenci a resar en llatí"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "optional": true
     },
     "narrativeBlock.CadenesBlanques.SeguirXimun": {
-      "title": "La Farga Freda",
       "text": "Seguiu la figura enmig de la torba. La neu us arriba als genolls, però el vent, estranyament, us deixa passar. Ximún no gira el cap ni una vegada.\n\nS'atura davant d'una farga tancada, al final del carrer. La porta està mig enfonsada per la neu. A dins, el foc fa mesos que és mort. Ximún posa les mans grosses sobre l'enclusa i hi recita els versos, en veu baixa, com qui resa.\n\nSobre l'enclusa hi ha unes tenalles rovellades i un tros de barra de ferro doblegat en forma d'anella, a mig acabar.",
       "why": "Prefigura l'anella de ferro de l'escapulari (item.AnellaFerro).\n\n- Antso, Artesanía (Herrería) 80 %: reconeix l'anella a mig fer. Algú hi ha reblat una peça bessona, i no fa gaire.\n- Si Antso el crida pel nom en basc: tirada d'Empatía (25 %) o Memòria (45 %) per obrir la conversa entre cosins (situation.CosiXimun).\n- Al cap d'una estona arriba un veí: «Deixeu-lo estar, pobre Ximún». Amb Elocuencia, Pelayo el fa parlar i comença la història d'Elixe (narrativeBlock.TragediaElixe).",
       "props": [
@@ -858,7 +973,9 @@
         {
           "id": "opt_cosi",
           "type": "roll",
-          "label": "Antso: cridar-lo pel nom, en basc (Empatía o Memòria)"
+          "label": "Antso: cridar-lo pel nom, en basc (Empatía o Memòria)",
+          "excludes": ["opt_vei"],
+          "hidden_for": [1, 2, 4, 5, 6]
         },
         {
           "id": "opt_anella",
@@ -869,21 +986,20 @@
           "id": "opt_vei",
           "type": "roll",
           "label": "Fer parlar el veí que s'acosta (Elocuencia)",
-          "block_id_on_success": "narrativeBlock.TragediaElixe"
+          "excludes": ["opt_cosi"],
+          "hidden_for": [3],
+          "block_id_on_success": "narrativeBlock.TragediaElixe.Veins"
         }
       ],
+      "optional": true,
       "status": "published",
       "published": true,
-      "active": false
+      "active": false,
+      "title": "La Farga Freda"
     },
     "narrativeBlock.CadenesBlanques.PortarLlenya": {
-      "title": "El Vent que Tria",
       "text": "La llenya és sota un porxo, a vint passes de la porta. En Peru, el fill gran dels amfitrions, s'embolica amb una manta i surt el primer. Al primer pas, el vent s'alça com una bèstia i el fa caure de genolls.\n\nVosaltres sortiu darrere seu. Al vostre voltant la neu cau gairebé dreta, mansa, com en una nit de Nadal. Davant vostre, a dues passes, en Peru no pot obrir els ulls.\n\nQuan torneu a dins amb els braços plens, en Peru tremola i us mira com si fóssiu bruixots.",
       "why": "La tempesta castiga només els nadius de Burgui.\n\n- Tirada de Percepció × 3 per adonar-se'n del tot: el vent puja cada vegada que surt algú del poble, i amb els forasters no passa.\n- Si Antso és al grup, el vent s'alça a mitges al seu voltant: té sang de Burgui. Ho nota qui passi la tirada.\n- En Peru ho explicarà a tothom. Al poble començaran a mirar els forasters amb esperança, i també amb recel.",
-      "props": [
-        ["Opció", "opt_llenya"],
-        ["Bloc", "narrativeBlock.CadenesBlanques"]
-      ],
       "actions": [
         {
           "id": "opt_observar",
@@ -896,9 +1012,11 @@
           "label": "Explicar-ho als amfitrions a la llar de foc"
         }
       ],
+      "optional": true,
       "status": "published",
       "published": true,
-      "active": false
+      "active": false,
+      "title": "El Vent que Tria"
     },
     "narrativeBlock.CadenesBlanques.CamiYesa": {
       "title": "El Camí Colgat",
@@ -927,7 +1045,8 @@
       ],
       "status": "published",
       "published": true,
-      "active": false
+      "active": false,
+      "optional": true
     },
     "narrativeBlock.Sobretaula": {
       "title": "La Sobretaula",
@@ -950,30 +1069,312 @@
       "status": "published",
       "published": true,
       "active": false
+    },
+    "narrativeBlock.CarnAdormidora": {
+      "title": "Les Sobres de la Matança",
+      "text": "Cau la nit sobre Burgui. A la cuina, la mestressa ha deixat en un cossi les sobres de la matança: budells, sang quallada i retalls de greix. L'olor ha atret els gossos de la casa, que ronden la porta i gemeguen.\n\nDe masia en masia, els gossos udolen a la neu, tots alhora, i callen tots alhora. Ximún ho ha repetit tot el dia: «el segon dia, sereu traïts pel vostre esclau més fidel».\n\nXoana, al teu sarró hi ha vuit dosis de Bebedizo de Sueños. Al cossi hi ha carn per a tots els gossos del poble. A l'alba ja serà tard.",
+      "why": "Nit del 29. Moment decisiu de Xoana (item.CarnAdormidora).\n\n- Cal que algú hagi relacionat el segon vers amb els gossos: Ximún (via Antso), una tirada de Leyendas, el gos negre del camí o el silenci dels gossos als estables.\n- Preparar la carn: Artesanía (Cocina) 48 % i Conocimiento Vegetal 66 %. Cada dosi adorm dos gossos fins passat migdia.\n- Repartir-la per les masies enmig de la tempesta: Sigilo (Xoana 42 %). Si l'acompanya Antso, que és família, els veïns obren la porta sense preguntar.\n- El preu: les dosis que gasti ara no les tindrà al bosc ni a la cabana, on poden servir per alliberar Pelayo de la poció de l'Iditxa o per calmar Doña Urraca.\n- Cada gos adormit és un gos menys a combatre i una víctima menys a l'alba (situation.DefensaGossos).\n- Si Xoana s'hi nega o ho deixa per a l'endemà, Pelayo pot intentar convèncer les famílies de lligar els gossos (Elocuencia). Només ho farà la meitat: els altres riuen dels forasters.",
+      "actions": [
+        {
+          "id": "opt_preparar",
+          "type": "roll",
+          "label": "Preparar la carn adormidora (Artesanía (Cocina) i Conocimiento Vegetal)"
+        },
+        {
+          "id": "opt_guardar",
+          "type": "option",
+          "label": "Guardar les dosis per al que ha de venir"
+        },
+        {
+          "id": "opt_lligar",
+          "type": "roll",
+          "label": "Convèncer les famílies que lliguin els gossos (Elocuencia)"
+        }
+      ],
+      "status": "published",
+      "published": true,
+      "active": false,
+      "optional": true
+    },
+    "narrativeBlock.hall.LlarDeFocIXafarderies": {
+      "text": "La família amfitriona comparteix escudella calenta vora la llar de foc i xafarderies rurals, esmentant de passada el dol de Ximún per la mort de Mariñe fa mig any.",
+      "status": "published",
+      "published": true,
+      "active": false
+    },
+    "narrativeBlock.estable.InquietudBestiar": {
+      "text": "Nit a l'estable: Els cavalls i el bestiar estan anormalment inquiets pel temporal que s'apropa, i un gos del paller gruny immòbil mirant cap a la foscor del bosc. Permet detectar el presagi sobre els animals o trobar una falç vella entre la palla.",
+      "status": "published",
+      "published": true,
+      "active": false
+    },
+    "narrativeBlock.chapter.closing": {
+      "text": "Aneu a dormir. Teniu prou llana per tapar-vos i no passar fred. La llar de foc al centre de l'hostal escalfa habitacions i estable. Us adormiu sense incidents.",
+      "status": "published",
+      "published": true,
+      "active": false
+    },
+    "narrativeBlock.VigilanciaEstables": {
+      "text": "Bernat s'ha separat de la sala principal per revisar els cavalls als estables posteriors. Rere el torb de la tempesta, una presència demoníaca i un grup de gossos feréstecs amb ulls de sofre envolten la quadra.\n\nEl cavall renilla amb terror i la fusta de la porta comença a cedir davant les urpes.",
+      "why": "Separació de PJs: Bernat afronta el perill físic als estables.",
+      "published": false,
+      "status": "draft",
+      "active": false,
+      "actions": [
+        {
+          "id": "opt_espasa",
+          "type": "roll",
+          "label": "Desenvainar l'espasa toledana i plantar cara a la bèstia líder (Tirada d'Espasa)"
+        },
+        {
+          "id": "opt_barricada",
+          "type": "option",
+          "label": "Reforçar la tranca de la porta amb una biga de roure"
+        },
+        {
+          "id": "opt_torxa",
+          "type": "bravery",
+          "label": "Prendre una torxa d'oli i llançar flames cap a les ombres"
+        }
+      ],
+      "title": "La Vigilància dels Estables i les Feres"
+    },
+    "playerAction.ArribadaBurgui.OriaDeJaca.opt_escalfar": {
+      "text": "Demanar vi calent i apropar-se a la llar de foc",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Opció", "opt_escalfar"]
+      ]
+    },
+    "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_estable": {
+      "text": "Demanar l'opció econòmica: estable",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Opció", "opt_demanar_estable"]
+      ]
+    },
+    "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_hab": {
+      "text": "Demanar l'habitació",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Opció", "opt_demanar_hab"]
+      ]
+    },
+    "playerAction.hall.LlarDeFocIXafarderies.XoanaDeMondonedo.a60": {
+      "text": "vull anar a dormir...",
+      "status": "published",
+      "props": [
+        ["Jugador", "Xoana de Mondoñedo"],
+        ["Personatge", "Xoana de Mondoñedo"]
+      ]
+    },
+    "playerAction.CadenesBlanques.OriaDeJaca.opt_llenya": {
+      "text": "Ajudar el fill dels amfitrions a portar la llenya",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Opció", "opt_llenya"]
+      ]
+    },
+    "playerAction.CadenesBlanques.OriaDeJaca.opt_seguir": {
+      "text": "Sortir darrere la figura que crida en basc",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Opció", "opt_seguir"]
+      ]
+    },
+    "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_observar": {
+      "text": "Fer sortir en Peru un altre cop i observar el vent (Percepció × 3)",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Tirada", "1d100: 56%"],
+        ["Opció", "opt_observar"]
+      ]
+    },
+    "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_explicar": {
+      "text": "Explicar-ho als amfitrions a la llar de foc",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Opció", "opt_explicar"]
+      ]
+    },
+    "playerAction.CadenesBlanques.SeguirXimun.XoanaDeMondonedo.opt_vei": {
+      "text": "Fer parlar el veí que s'acosta (Elocuencia)",
+      "status": "published",
+      "props": [
+        ["Jugador", "Xoana de Mondoñedo"],
+        ["Personatge", "Xoana de Mondoñedo"],
+        ["Tirada", "1d100: 50%"],
+        ["Opció", "opt_vei"]
+      ]
+    },
+    "playerAction.CadenesBlanques.SeguirXimun.AntsoIriarte.opt_cosi": {
+      "text": "Antso: cridar-lo pel nom, en basc (Empatía o Memòria)",
+      "status": "published",
+      "props": [
+        ["Jugador", "Antso Iriarte"],
+        ["Personatge", "Antso Iriarte"],
+        ["Tirada", "1d100: 4%"],
+        ["Opció", "opt_cosi"]
+      ]
+    },
+    "playerAction.CadenesBlanques.SeguirXimun.PelayoDeValdeon.opt_vei": {
+      "text": "Fer parlar el veí que s'acosta (Elocuencia)",
+      "status": "published",
+      "props": [
+        ["Jugador", "Pelayo de Valdeón"],
+        ["Personatge", "Pelayo de Valdeón"],
+        ["Tirada", "1d100: 82%"],
+        ["Opció", "opt_vei"]
+      ]
+    },
+    "playerAction.CadenesBlanques.SeguirXimun.OriaDeJaca.opt_anella": {
+      "text": "Examinar l'anella a mig fer (Artesanía (Herrería))",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Tirada", "1d100: 75%"],
+        ["Opció", "opt_anella"]
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_eines": {
+      "text": "Pensar en les eines dels monjos que portes al carro",
+      "status": "published",
+      "props": [
+        ["Jugador", "Antso Iriarte"],
+        ["Personatge", "Antso Iriarte"],
+        ["Opció", "opt_eines"]
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_explicar": {
+      "text": "Explicar als altres què ha dit en Ximún",
+      "status": "published",
+      "props": [
+        ["Jugador", "Antso Iriarte"],
+        ["Personatge", "Antso Iriarte"],
+        ["Opció", "opt_explicar"]
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_jurar": {
+      "text": "Jurar-li que la faràs callar per sempre",
+      "status": "published",
+      "props": [
+        ["Jugador", "Antso Iriarte"],
+        ["Personatge", "Antso Iriarte"],
+        ["Opció", "opt_jurar"]
+      ]
+    },
+    "playerAction.TragediaElixe.Veins.PelayoDeValdeon.opt_bosc": {
+      "text": "Preguntar on vivia l'Elixe",
+      "status": "published",
+      "props": [
+        ["Jugador", "Pelayo de Valdeón"],
+        ["Personatge", "Pelayo de Valdeón"],
+        ["Opció", "opt_bosc"]
+      ]
+    },
+    "playerAction.TragediaElixe.Veins.XoanaDeMondonedo.opt_escapulari": {
+      "text": "Pensar què pot fer una cosa beneïda sobre una bruixa (Leyendas o Conocimiento Mágico)",
+      "status": "published",
+      "props": [
+        ["Jugador", "Xoana de Mondoñedo"],
+        ["Personatge", "Xoana de Mondoñedo"],
+        ["Tirada", "1d100: 32%"],
+        ["Opció", "opt_escapulari"]
+      ]
+    },
+    "playerAction.TragediaElixe.Veins.OriaDeJaca.opt_bosc": {
+      "text": "Preguntar on vivia l'Elixe",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Opció", "opt_bosc"]
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.Eines.AntsoIriarte.opt_tornar": {
+      "text": "Tornar a l'hostal",
+      "status": "published",
+      "props": [
+        ["Jugador", "Antso Iriarte"],
+        ["Personatge", "Antso Iriarte"],
+        ["Opció", "opt_tornar"]
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.Explicar.PelayoDeValdeon.opt_tornar": {
+      "text": "Tornar a l'hostal",
+      "status": "published",
+      "props": [
+        ["Jugador", "Pelayo de Valdeón"],
+        ["Personatge", "Pelayo de Valdeón"],
+        ["Opció", "opt_tornar"]
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.Explicar.XoanaDeMondonedo.opt_tornar": {
+      "text": "Tornar a l'hostal",
+      "status": "published",
+      "props": [
+        ["Jugador", "Xoana de Mondoñedo"],
+        ["Personatge", "Xoana de Mondoñedo"],
+        ["Opció", "opt_tornar"]
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_entendre": {
+      "text": "Entendre què fa un escapulari sobre el coll d'una bruixa (Conocimiento Mágico)",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Tirada", "1d100: 3%"],
+        ["Opció", "opt_entendre"]
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_tornar": {
+      "text": "Tornar a l'hostal",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Opció", "opt_tornar"]
+      ]
     }
   },
   "relations": [
     ["character.pj.Viatgers", "intention.pj.DePas", "té intenció"],
-    ["character.pj.Viatgers", "situation.HostalatgeBurgui", "participa a"],
-    ["event.dia1.CadenesBlanques", "location.Burgui", "aïlla"],
+    ["character.pj.Viatgers", "situation.EscollirHostalatgeBurgui", "participa a"],
+    ["chapter.CadenesBlanques", "location.Burgui", "aïlla"],
     ["character.npc.Ximun", "intention.npc.XimunAvisar", "expressa"],
     ["character.npc.Ximun", "item.ProfeciaXimun", "protagonitza"],
     ["item.ProfeciaXimun", "item.MisteriEscapulari", "revela"],
     ["character.npc.MonjosLeire", "item.EscapulariSagrat", "van lliurar"],
-    ["character.creature.Gossos", "event.dia2.EsclauFidel", "executen"],
-    ["event.dia2.EsclauFidel", "situation.DefensaGossos", "exigeix"],
+    ["character.creature.Gossos", "chapter.LEsclauMésFildel", "executen"],
+    ["chapter.LEsclauMésFildel", "situation.DefensaGossos", "exigeix"],
     ["situation.DefensaGossos", "character.npc.AldeansBurgui", "protegeix"],
     ["situation.DefensaGossos", "item.DilemaSalvatierra", "condueix al"],
     ["character.npc.AldeansBurgui", "intention.npc.AldeansDemanaAjuda", "manifiesten"],
     ["intention.npc.AldeansDemanaAjuda", "item.DilemaSalvatierra", "suplica"],
     ["item.DilemaSalvatierra", "location.SalvatierraEsca", "opció fugida"],
-    ["location.BoscElixe", "event.bosc.VeusEmbogidores", "ressona amb"],
-    ["event.bosc.VeusEmbogidores", "situation.VeusDelBosc", "posa a prova a"],
-    ["situation.VeusDelBosc", "situationTrobadesBosc", "superat porta a"],
-    ["situationTrobadesBosc", "event.bosc.TrobadaSobrenatural", "desencadena"],
-    ["event.bosc.TrobadaSobrenatural", "character.creature.Satirs", "pot trobar"],
-    ["event.bosc.TrobadaSobrenatural", "character.creature.Mandragores", "pot trobar"],
-    ["event.bosc.TrobadaSobrenatural", "character.creature.Hades", "pot trobar"],
+    ["location.BoscElixe", "situation.VeusEmbogidores", "ressona amb"],
+    ["situation.VeusEmbogidores", "situation.VeusDelBosc", "posa a prova a"],
+    ["situation.VeusDelBosc", "situation.TrobadesBosc", "superat porta a"],
+    ["situation.TrobadesBosc", "situation.TrobadaSobrenatural", "desencadena"],
+    ["situation.TrobadaSobrenatural", "character.creature.Satirs", "pot trobar"],
+    ["situation.TrobadaSobrenatural", "character.creature.Mandragores", "pot trobar"],
+    ["situation.TrobadaSobrenatural", "character.creature.Hades", "pot trobar"],
     ["character.npc.Iditxa", "intention.npc.IditxaEngany", "actua segons"],
     ["character.npc.Iditxa", "chapter.EnganyIditxa", "intenta enganyar a"],
     ["item.PocioDominacio", "chapter.EnganyIditxa", "utilitzada per"],
@@ -983,7 +1384,7 @@
     ["character.npc.ElixeCadaver", "item.EscapulariSagrat", "porta al coll"],
     ["situation.DeslliurarEscapulari", "item.EscapulariSagrat", "arrenca"],
     ["situation.DeslliurarEscapulari", "situation.DesenllacTotsSants", "fracàs o inacció activa"],
-    ["event.dia3.NitTotsSants", "situation.DesenllacTotsSants", "marca el termini de"],
+    ["chapter.NitTotsSants", "situation.DesenllacTotsSants", "marca el termini de"],
     ["character.creature.MortsBurgui", "situation.DesenllacTotsSants", "s'alcen a"],
     ["character.npc.Marine", "intention.npc.MarineProteccio", "exerceix"],
     ["character.npc.Marine", "character.creature.MortsBurgui", "lidera"],
@@ -991,33 +1392,31 @@
     ["character.npc.Ximun", "location.CementiriBurgui", "mor en pau sobre Mariñe a"],
     ["cosmicStatistic.KarmicMatrix", "situation.DefensaGossos", "mesura Ira i Traïció"],
     ["cosmicStatistic.KarmicMatrix", "item.DilemaSalvatierra", "mesura Por i Supèrbia"],
-    ["cosmicStatistic.KarmicMatrix", "situationTrobadesBosc", "mesura Luxúria"],
+    ["cosmicStatistic.KarmicMatrix", "situation.TrobadesBosc", "mesura Luxúria"],
     ["cosmicStatistic.KarmicMatrix", "situation.LlindarPossessio", "modifica Racionalitat i Irracionalitat"],
     ["cosmicStatistic.KarmicMatrix", "situation.DeslliurarEscapulari", "determina el destí kàrmic"],
-    ["situation.HostalatgeBurgui", "situation.estable.InquietudBestiar", "opció estable"],
-    ["situation.HostalatgeBurgui", "situation.habitacio.LlarDeFocIXafarderies", "opció habitació"],
-    ["situation.habitacio.LlarDeFocIXafarderies", "character.npc.Marine", "introdueix record de"],
-    ["situation.habitacio.LlarDeFocIXafarderies", "item.ProfeciaXimun", "facilita diàleg a"],
-    ["situation.HostalatgeBurgui", "location.Burgui", "té lloc a"],
-    ["situation.HostalatgeBurgui", "item.ProfeciaXimun", "condueix a"],
-    ["event.dia1.CadenesBlanques", "item.ProfeciaXimun", "emmarca"],
+    ["situation.EscollirHostalatgeBurgui", "situation.estable.InquietudBestiar", "opció estable"],
+    ["situation.EscollirHostalatgeBurgui", "situation.hall.LlarDeFocIXafarderies", "opció habitació"],
+    ["situation.hall.LlarDeFocIXafarderies", "character.npc.Marine", "introdueix record de"],
+    ["situation.hall.LlarDeFocIXafarderies", "item.ProfeciaXimun", "facilita diàleg a"],
+    ["situation.EscollirHostalatgeBurgui", "item.ProfeciaXimun", "condueix a"],
+    ["chapter.CadenesBlanques", "item.ProfeciaXimun", "emmarca"],
     ["item.MisteriEscapulari", "situation.DefensaGossos", "avança cap a"],
     ["item.DilemaSalvatierra", "situation.VeusDelBosc", "opció bosc condueix a"],
-    ["situationTrobadesBosc", "chapter.EnganyIditxa", "avança a"],
+    ["situation.TrobadesBosc", "chapter.EnganyIditxa", "avança a"],
     ["chapter.EnganyIditxa", "location.CabanaBruixa", "descobreix"],
     ["chapter.EnganyIditxa", "situation.LlindarPossessio", "derrota obre accés a"],
-    ["situation.estable.InquietudBestiar", "situation.HostalatgeBurgui", "transcorre a l'opció estable de"],
-    ["situation.habitacio.LlarDeFocIXafarderies", "situation.HostalatgeBurgui", "transcorre a l'opció habitació de"],
-    ["narrativeBlock.CadenesBlanques", "narrativeBlock.TragediaElixe", "revela"],
-    ["narrativeBlock.TragediaElixe", "narrativeBlock.EsclauFidel", "precedeix"],
+    ["situation.estable.InquietudBestiar", "situation.EscollirHostalatgeBurgui", "transcorre a l'opció estable de"],
+    ["situation.hall.LlarDeFocIXafarderies", "situation.EscollirHostalatgeBurgui", "transcorre a l'opció habitació de"],
+    ["narrativeBlock.CadenesBlanques", "narrativeBlock.TragediaElixe.Ximun", "revela"],
+    ["narrativeBlock.TragediaElixe.Ximun", "narrativeBlock.EsclauFidel", "precedeix"],
     ["narrativeBlock.EsclauFidel", "narrativeBlock.SuplicaVilatans", "provoca"],
     ["narrativeBlock.SuplicaVilatans", "narrativeBlock.BoscTenebros", "condueix a"],
     ["narrativeBlock.BoscTenebros", "narrativeBlock.CabanaIditxa", "desemboca a"],
     ["narrativeBlock.CabanaIditxa", "narrativeBlock.ExorcismeEscapulari", "enfronta a"],
     ["narrativeBlock.ExorcismeEscapulari", "narrativeBlock.ResolucioTotsSants", "culmina a"],
-    ["situation.HostalatgeBurgui", "narrativeBlock.ArribadaBurgui", "develops into"],
     ["item.ProfeciaXimun", "narrativeBlock.CadenesBlanques", "develops into"],
-    ["item.MisteriEscapulari", "narrativeBlock.TragediaElixe", "develops into"],
+    ["item.MisteriEscapulari", "narrativeBlock.TragediaElixe.Ximun", "develops into"],
     ["situation.DefensaGossos", "narrativeBlock.EsclauFidel", "develops into"],
     ["item.DilemaSalvatierra", "narrativeBlock.SuplicaVilatans", "develops into"],
     ["situation.VeusDelBosc", "narrativeBlock.BoscTenebros", "develops into"],
@@ -1026,21 +1425,6 @@
     ["situation.DesenllacTotsSants", "narrativeBlock.ResolucioTotsSants", "develops into"],
     ["narrativeBlock.HerbesCambraFunebre", "narrativeBlock.HerbesCambraFunebre.ExaminarBagul", "ofereix"],
     ["narrativeBlock.HerbesCambraFunebre.ExaminarCarta", "item.EscapulariSagrat", "revela"],
-    [
-      "narrativeBlock.HerbesCambraFunebre.ExaminarBagul",
-      "playerAction.HerbesCambraFunebre.ExaminarBagul.ClaraDeYesa.plantes",
-      "tria"
-    ],
-    [
-      "playerAction.HerbesCambraFunebre.ExaminarBagul.ClaraDeYesa.plantes",
-      "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Exit",
-      "èxit"
-    ],
-    [
-      "playerAction.HerbesCambraFunebre.ExaminarBagul.ClaraDeYesa.plantes",
-      "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Fracas",
-      "fracàs"
-    ],
     ["narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Exit", "item.PocioDominacio", "identifica"],
     ["narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Fracas", "chapter.EnganyIditxa", "afavoreix"],
     ["narrativeBlock.HerbesCambraFunebre", "narrativeBlock.HerbesCambraFunebre.ExaminarCarta", "a"],
@@ -1052,37 +1436,6 @@
     ],
     ["narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Exit", "situation.DeslliurarEscapulari", "prepara"],
     ["narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Fracas", "situation.LlindarPossessio", "exposa a"],
-    ["narrativeBlock.TragediaElixe", "playerAction.TragediaElixe.ClaraDeYesa.opt_escoltar", "tria"],
-    ["narrativeBlock.HerbesCambraFunebre", "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_olor", "tria"],
-    ["narrativeBlock.HerbesCambraFunebre", "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_carta", "tria"],
-    [
-      "narrativeBlock.HerbesCambraFunebre.ExaminarCarta",
-      "playerAction.HerbesCambraFunebre.ExaminarCarta.ClaraDeYesa.opt_llegir_carta",
-      "tria"
-    ],
-    [
-      "narrativeBlock.HerbesCambraFunebre.ExaminarCarta",
-      "playerAction.HerbesCambraFunebre.ExaminarCarta.BernatDAran.opt_llegir_carta",
-      "tria"
-    ],
-    [
-      "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Exit",
-      "playerAction.HerbesCambraFunebre.ExaminarCarta.Exit.ClaraDeYesa.a38",
-      "tria"
-    ],
-    ["narrativeBlock.VigilanciaEstables", "playerAction.VigilanciaEstables.BernatDAran.opt_barricada", "tria"],
-    [
-      "playerAction.VigilanciaEstables.BernatDAran.opt_barricada",
-      "narrativeBlock.VigilanciaEstables.Barricada",
-      "condueix a"
-    ],
-    [
-      "playerAction.HerbesCambraFunebre.ExaminarCarta.Exit.ClaraDeYesa.a38",
-      "narrativeBlock.VigilanciaEstables.Barricada",
-      "condueix a"
-    ],
-    ["narrativeBlock.VigilanciaEstables.Barricada", "character.creature.Gossos", "fa callar"],
-    ["narrativeBlock.VigilanciaEstables.Barricada", "narrativeBlock.EsclauFidel", "anticipa"],
     ["character.pj.Viatgers", "character.pj.Antso", "inclou"],
     ["character.pj.Viatgers", "character.pj.Pelayo", "inclou"],
     ["character.pj.Viatgers", "character.pj.Xoana", "inclou"],
@@ -1109,10 +1462,10 @@
     ["character.pj.Xoana", "item.CarnAdormidora", "protagonitza"],
     ["item.BebedizoSuenos", "item.CarnAdormidora", "utilitzat a"],
     ["item.CarnAdormidora", "situation.DefensaGossos", "redueix víctimes a"],
-    ["event.dia2.EsclauFidel", "situation.UrracaEmbogeix", "inclou"],
+    ["chapter.LEsclauMésFildel", "situation.UrracaEmbogeix", "inclou"],
     ["character.creature.DonaUrraca", "situation.UrracaEmbogeix", "protagonitza"],
     ["character.pj.Oria", "situation.RequiemVeus", "protagonitza"],
-    ["situation.RequiemVeus", "event.bosc.VeusEmbogidores", "silencia"],
+    ["situation.RequiemVeus", "situation.VeusEmbogidores", "silencia"],
     ["character.pj.Oria", "situation.OriaImmune", "protagonitza"],
     ["chapter.EnganyIditxa", "situation.OriaImmune", "pot revelar"],
     ["item.PocioDominacio", "character.pj.Pelayo", "pot dominar"],
@@ -1142,15 +1495,133 @@
     ["narrativeBlock.CadenesBlanques", "narrativeBlock.CadenesBlanques.CamiYesa", "ofereix"],
     ["narrativeBlock.CadenesBlanques.SeguirXimun", "situation.CosiXimun", "permet"],
     ["narrativeBlock.CadenesBlanques.SeguirXimun", "item.AnellaFerro", "prefigura"],
-    ["narrativeBlock.CadenesBlanques.SeguirXimun", "narrativeBlock.TragediaElixe", "condueix a"],
-    ["narrativeBlock.CadenesBlanques.PortarLlenya", "event.dia1.CadenesBlanques", "revela"],
+    ["narrativeBlock.CadenesBlanques.PortarLlenya", "chapter.CadenesBlanques", "revela"],
     ["narrativeBlock.CadenesBlanques.CamiYesa", "item.DilemaSalvatierra", "pot avançar"],
     ["narrativeBlock.CadenesBlanques.CamiYesa", "narrativeBlock.EsclauFidel", "anticipa"],
     ["narrativeBlock.CadenesBlanques.SeguirXimun", "narrativeBlock.Sobretaula", "condueix a"],
     ["narrativeBlock.CadenesBlanques.PortarLlenya", "narrativeBlock.Sobretaula", "condueix a"],
     ["narrativeBlock.CadenesBlanques.CamiYesa", "narrativeBlock.Sobretaula", "condueix a"],
     ["narrativeBlock.Sobretaula", "narrativeBlock.HerbesCambraFunebre", "ofereix"],
-    ["narrativeBlock.Sobretaula", "narrativeBlock.VigilanciaEstables", "ofereix"]
+    ["item.CarnAdormidora", "narrativeBlock.CarnAdormidora", "develops into"],
+    ["character.pj.Xoana", "narrativeBlock.CarnAdormidora", "protagonitza"],
+    ["narrativeBlock.TragediaElixe.Ximun", "narrativeBlock.CarnAdormidora", "precedeix"],
+    ["narrativeBlock.CarnAdormidora", "situation.DefensaGossos", "condiciona"],
+    ["narrativeBlock.CarnAdormidora", "narrativeBlock.EsclauFidel", "precedeix"],
+    ["chapter.ArribadaABurgui", "narrativeBlock.ArribadaBurgui", "to"],
+    ["narrativeBlock.ArribadaBurgui", "situation.EscollirHostalatgeBurgui", "to"],
+    ["situation.hall.LlarDeFocIXafarderies", "narrativeBlock.hall.LlarDeFocIXafarderies", "has"],
+    ["situation.estable.InquietudBestiar", "narrativeBlock.estable.InquietudBestiar", "has"],
+    ["narrativeBlock.CadenesBlanques.SeguirXimun", "narrativeBlock.TragediaElixe.Ximun", "condueix a"],
+    ["narrativeBlock.CadenesBlanques.SeguirXimun", "narrativeBlock.TragediaElixe.Veins", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Veins", "character.npc.Marine", "recorda"],
+    ["narrativeBlock.TragediaElixe.Veins", "character.npc.MonjosLeire", "esmenta"],
+    ["narrativeBlock.TragediaElixe.Veins", "item.MisteriEscapulari", "planteja"],
+    ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Ximun", "complementa"],
+    ["playerAction.CadenesBlanques.SeguirXimun.AntsoIriarte.opt_cosi", "narrativeBlock.TragediaElixe.Cosins", "èxit"],
+    ["narrativeBlock.TragediaElixe.Cosins", "situation.CosiXimun", "desenvolupa"],
+    ["narrativeBlock.TragediaElixe.Cosins", "item.AnellaFerro", "revela"],
+    ["narrativeBlock.TragediaElixe.Cosins", "item.EinesLeire", "evoca"],
+    ["narrativeBlock.TragediaElixe.Cosins", "intention.pj.AntsoProtegirCosi", "alimenta"],
+    ["narrativeBlock.TragediaElixe.Cosins", "character.npc.ElixeAnima", "anticipa"],
+    ["narrativeBlock.TragediaElixe.Cosins", "narrativeBlock.TragediaElixe.Cosins.Jurament", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Cosins", "narrativeBlock.TragediaElixe.Cosins.Eines", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Cosins", "narrativeBlock.TragediaElixe.Cosins.Explicar", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Cosins.Jurament", "cosmicStatistic.KarmicMatrix", "suma Ira"],
+    ["narrativeBlock.TragediaElixe.Cosins.Jurament", "character.npc.ElixeAnima", "desperta"],
+    ["narrativeBlock.TragediaElixe.Cosins.Eines", "item.EinesLeire", "revela"],
+    ["narrativeBlock.TragediaElixe.Cosins.Eines", "item.AnellaFerro", "encaixa amb"],
+    ["narrativeBlock.TragediaElixe.Cosins.Eines", "character.npc.MonjosLeire", "qüestiona"],
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar", "item.MisteriEscapulari", "permet"],
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar", "narrativeBlock.SuplicaVilatans", "anticipa"],
+    ["narrativeBlock.TragediaElixe.Cosins.Jurament", "narrativeBlock.Sobretaula", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Cosins.Eines", "narrativeBlock.Sobretaula", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar", "narrativeBlock.Sobretaula", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Veins.Bosc", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Veins.Escapulari.Exit", "èxit"],
+    ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas", "fracàs"],
+    ["narrativeBlock.TragediaElixe.Veins.Bosc", "location.BoscElixe", "situa"],
+    ["narrativeBlock.TragediaElixe.Veins.Bosc", "location.CabanaBruixa", "assenyala"],
+    ["narrativeBlock.TragediaElixe.Veins.Bosc", "character.npc.Iditxa", "insinua"],
+    ["narrativeBlock.TragediaElixe.Veins.Bosc", "narrativeBlock.SuplicaVilatans", "anticipa"],
+    ["narrativeBlock.TragediaElixe.Veins.Escapulari.Exit", "item.MisteriEscapulari", "resol"],
+    ["narrativeBlock.TragediaElixe.Veins.Escapulari.Exit", "item.EscapulariSagrat", "explica"],
+    ["narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas", "character.npc.ElixeAnima", "afavoreix"],
+    ["narrativeBlock.TragediaElixe.Veins.Bosc", "narrativeBlock.Sobretaula", "condueix a"],
+    [
+      "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_entendre",
+      "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre",
+      "èxit"
+    ],
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre", "item.MisteriEscapulari", "resol"],
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre", "situation.TreientEscapulariDeLAmagatall", "prepara"],
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre", "intention.pj.OriaAmagar", "posa a prova"],
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre", "narrativeBlock.ResolucioTotsSants", "anticipa"],
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre", "narrativeBlock.Sobretaula", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Veins.Escapulari.Exit", "narrativeBlock.Sobretaula", "condueix a"],
+    ["narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas", "narrativeBlock.Sobretaula", "condueix a"],
+    ["narrativeBlock.CadenesBlanques", "narrativeBlock.CadenesBlanques.SeguirXimun", "condueix a"],
+    ["narrativeBlock.ArribadaBurgui", "playerAction.ArribadaBurgui.OriaDeJaca.opt_escalfar", "to"],
+    ["narrativeBlock.ArribadaBurgui", "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_estable", "to"],
+    ["narrativeBlock.ArribadaBurgui", "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_hab", "to"],
+    ["narrativeBlock.hall.LlarDeFocIXafarderies", "playerAction.hall.LlarDeFocIXafarderies.XoanaDeMondonedo.a60", "to"],
+    ["narrativeBlock.CadenesBlanques", "playerAction.CadenesBlanques.OriaDeJaca.opt_llenya", "to"],
+    ["narrativeBlock.CadenesBlanques", "playerAction.CadenesBlanques.OriaDeJaca.opt_seguir", "to"],
+    [
+      "narrativeBlock.CadenesBlanques.PortarLlenya",
+      "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_observar",
+      "to"
+    ],
+    [
+      "narrativeBlock.CadenesBlanques.PortarLlenya",
+      "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_explicar",
+      "to"
+    ],
+    [
+      "narrativeBlock.CadenesBlanques.SeguirXimun",
+      "playerAction.CadenesBlanques.SeguirXimun.XoanaDeMondonedo.opt_vei",
+      "to"
+    ],
+    ["narrativeBlock.CadenesBlanques.SeguirXimun", "playerAction.CadenesBlanques.SeguirXimun.AntsoIriarte.opt_cosi", "to"],
+    ["narrativeBlock.CadenesBlanques.SeguirXimun", "playerAction.CadenesBlanques.SeguirXimun.PelayoDeValdeon.opt_vei", "to"],
+    ["narrativeBlock.CadenesBlanques.SeguirXimun", "playerAction.CadenesBlanques.SeguirXimun.OriaDeJaca.opt_anella", "to"],
+    ["playerAction.CadenesBlanques.SeguirXimun.PelayoDeValdeon.opt_vei", "narrativeBlock.TragediaElixe.Veins", "to"],
+    ["playerAction.CadenesBlanques.SeguirXimun.XoanaDeMondonedo.opt_vei", "narrativeBlock.TragediaElixe.Veins", "to"],
+    ["playerAction.ArribadaBurgui.OriaDeJaca.opt_escalfar", "narrativeBlock.hall.LlarDeFocIXafarderies", "to"],
+    ["playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_estable", "narrativeBlock.estable.InquietudBestiar", "to"],
+    ["playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_hab", "narrativeBlock.hall.LlarDeFocIXafarderies", "to"],
+    ["playerAction.CadenesBlanques.OriaDeJaca.opt_llenya", "narrativeBlock.CadenesBlanques.PortarLlenya", "to"],
+    ["playerAction.CadenesBlanques.OriaDeJaca.opt_seguir", "narrativeBlock.CadenesBlanques.SeguirXimun", "to"],
+    ["narrativeBlock.TragediaElixe.Cosins", "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_eines", "to"],
+    ["narrativeBlock.TragediaElixe.Cosins", "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_explicar", "to"],
+    ["narrativeBlock.TragediaElixe.Cosins", "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_jurar", "to"],
+    ["narrativeBlock.TragediaElixe.Veins", "playerAction.TragediaElixe.Veins.PelayoDeValdeon.opt_bosc", "to"],
+    ["narrativeBlock.TragediaElixe.Veins", "playerAction.TragediaElixe.Veins.XoanaDeMondonedo.opt_escapulari", "to"],
+    ["narrativeBlock.TragediaElixe.Veins", "playerAction.TragediaElixe.Veins.OriaDeJaca.opt_bosc", "to"],
+    ["narrativeBlock.TragediaElixe.Cosins.Eines", "playerAction.TragediaElixe.Cosins.Eines.AntsoIriarte.opt_tornar", "to"],
+    [
+      "narrativeBlock.TragediaElixe.Cosins.Explicar",
+      "playerAction.TragediaElixe.Cosins.Explicar.PelayoDeValdeon.opt_tornar",
+      "to"
+    ],
+    [
+      "narrativeBlock.TragediaElixe.Cosins.Explicar",
+      "playerAction.TragediaElixe.Cosins.Explicar.XoanaDeMondonedo.opt_tornar",
+      "to"
+    ],
+    [
+      "narrativeBlock.TragediaElixe.Cosins.Explicar",
+      "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_entendre",
+      "to"
+    ],
+    [
+      "narrativeBlock.TragediaElixe.Cosins.Explicar",
+      "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_tornar",
+      "to"
+    ],
+    ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas", "conté"],
+    ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Veins.Escapulari.Exit", "conté"],
+    ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Veins.Bosc", "conté"],
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar", "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre", "conté"]
   ],
   "pages": [
     {
@@ -1163,10 +1634,6 @@
         "narrativeBlock.HerbesCambraFunebre": {
           "x": 536,
           "y": -332
-        },
-        "narrativeBlock.VigilanciaEstables": {
-          "x": 1362,
-          "y": 201
         },
         "narrativeBlock.HerbesCambraFunebre.ExaminarBagul": {
           "x": 320,
@@ -1192,13 +1659,45 @@
           "x": 1020,
           "y": -40
         },
-        "narrativeBlock.VigilanciaEstables.Barricada": {
-          "x": 4328,
-          "y": 712
-        },
         "narrativeBlock.CadenesBlanques.CamiYesa": {
           "x": 4813,
           "y": 836
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": 4300,
+          "y": 980
+        },
+        "narrativeBlock.TragediaElixe.Cosins": {
+          "x": 4000,
+          "y": 980
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Jurament": {
+          "x": 3700,
+          "y": 1140
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Eines": {
+          "x": 4000,
+          "y": 1140
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": 4300,
+          "y": 1140
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre": {
+          "x": 4300,
+          "y": 1300
+        },
+        "narrativeBlock.TragediaElixe.Veins.Bosc": {
+          "x": 4600,
+          "y": 1140
+        },
+        "narrativeBlock.TragediaElixe.Veins.Escapulari.Exit": {
+          "x": 4900,
+          "y": 1140
+        },
+        "narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas": {
+          "x": 5200,
+          "y": 1140
         }
       }
     },
@@ -1227,22 +1726,536 @@
       ]
     },
     {
+      "id": "nb-1-arribada-burgui",
+      "section": "Capítols",
+      "title": "1. 28oct Arribada a Burgui",
+      "intro": "La primera nit a l'hostal de Burgui: l'arribada sota la nevada i la separació de PJs entre els estables (Bernat) i la cambra fúnebre (Clara).",
+      "entities": [
+        "chapter.ArribadaABurgui",
+        "location.28oct",
+        "situation.EscollirHostalatgeBurgui",
+        "narrativeBlock.ArribadaBurgui*",
+        "narrativeBlock.NitABurgui*",
+        "location.Burgui",
+        "character.pj.Viatgers",
+        "intention.pj.DePas",
+        "character.npc.AldeansBurgui",
+        "situation.estable.InquietudBestiar",
+        "situation.hall.LlarDeFocIXafarderies",
+        "narrativeBlock.hall.LlarDeFocIXafarderies",
+        "narrativeBlock.estable.InquietudBestiar",
+        "narrativeBlock.chapter.closing",
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_escalfar",
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_estable",
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_hab",
+        "location.29oct.mati"
+      ],
+      "positions": {
+        "narrativeBlock.ArribadaBurgui": {
+          "x": -295,
+          "y": 14
+        },
+        "narrativeBlock.HerbesCambraFunebre": {
+          "x": 280,
+          "y": 160
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul": {
+          "x": 0,
+          "y": 460
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta": {
+          "x": 560,
+          "y": 460
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Exit": {
+          "x": -140,
+          "y": 760
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Fracas": {
+          "x": 140,
+          "y": 760
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Exit": {
+          "x": 420,
+          "y": 760
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Fracas": {
+          "x": 700,
+          "y": 760
+        },
+        "location.28oct": {
+          "x": -88,
+          "y": -149
+        },
+        "chapter.ArribadaABurgui": {
+          "x": -611,
+          "y": 16
+        },
+        "situation.EscollirHostalatgeBurgui": {
+          "x": -291,
+          "y": 95
+        },
+        "situation.estable.InquietudBestiar": {
+          "x": 136,
+          "y": 52
+        },
+        "location.Burgui": {
+          "x": -353,
+          "y": -150
+        },
+        "intention.pj.DePas": {
+          "x": 211,
+          "y": -152
+        },
+        "character.pj.Viatgers": {
+          "x": 609,
+          "y": -258
+        },
+        "situation.hall.LlarDeFocIXafarderies": {
+          "x": 130,
+          "y": 210
+        },
+        "narrativeBlock.hall.LlarDeFocIXafarderies": {
+          "x": 118,
+          "y": 336
+        },
+        "narrativeBlock.estable.InquietudBestiar": {
+          "x": 417,
+          "y": 64
+        },
+        "narrativeBlock.chapter.closing": {
+          "x": 713,
+          "y": 69
+        },
+        "character.npc.AldeansBurgui": {
+          "x": 872,
+          "y": -239
+        }
+      },
+      "sides": {
+        "chapter.ArribadaABurgui~narrativeBlock.ArribadaBurgui": {
+          "from": "right",
+          "to": "left"
+        },
+        "narrativeBlock.ArribadaBurgui~situation.EscollirHostalatgeBurgui": {
+          "from": "left",
+          "to": "left"
+        }
+      }
+    },
+    {
+      "id": "nb-2-cadenes-blanques",
+      "section": "Capítols",
+      "title": "2. 29Oct Cadenes Blanques",
+      "intro": "El 29 d'octubre la tempesta de neu aïlla Burgui: primer vers profètic, «presos per cadenes blanques».",
+      "entities": [
+        "narrativeBlock.CadenesBlanques*",
+        "narrativeBlock.Sobretaula",
+        "playerAction.CadenesBlanques.*",
+        "narrativeBlock.NitABurgui*",
+        "narrativeBlock.VigilanciaEstables*",
+        "narrativeBlock.HerbesCambraFunebre*",
+        "playerAction.ArribadaBurgui.*",
+        "playerAction.NitABurgui.*",
+        "playerAction.VigilanciaEstables.*",
+        "playerAction.HerbesCambraFunebre.*",
+        "location.Burgui",
+        "chapter.CadenesBlanques",
+        "narrativeBlock.TragediaElixe*",
+        "playerAction.TragediaElixe.*",
+        "character.npc.Ximun",
+        "intention.npc.XimunAvisar",
+        "item.ProfeciaXimun",
+        "item.MisteriEscapulari",
+        "character.npc.Marine",
+        "character.npc.MonjosLeire",
+        "item.EscapulariSagrat",
+        "item.AnellaFerro",
+        "character.pj.Antso",
+        "intention.pj.AntsoProtegirCosi",
+        "situation.CosiXimun",
+        "character.pj.Xoana",
+        "item.BebedizoSuenos",
+        "item.CarnAdormidora",
+        "narrativeBlock.CarnAdormidora"
+      ],
+      "positions": {
+        "narrativeBlock.CadenesBlanques": {
+          "x": 3904,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques.SeguirXimun": {
+          "x": 2768,
+          "y": 400
+        },
+        "narrativeBlock.CadenesBlanques.PortarLlenya": {
+          "x": 3890,
+          "y": 577
+        },
+        "narrativeBlock.CadenesBlanques.CamiYesa": {
+          "x": 4242,
+          "y": 2035
+        },
+        "narrativeBlock.Sobretaula": {
+          "x": 1950,
+          "y": 2491
+        },
+        "narrativeBlock.VigilanciaEstables": {
+          "x": 4188,
+          "y": 137
+        },
+        "narrativeBlock.HerbesCambraFunebre": {
+          "x": 1438,
+          "y": 2630
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul": {
+          "x": 1568,
+          "y": 2756
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta": {
+          "x": 1238,
+          "y": 2756
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Exit": {
+          "x": 4448,
+          "y": 117
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Fracas": {
+          "x": 4708,
+          "y": 117
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Exit": {
+          "x": 1944,
+          "y": 2922
+        },
+        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Fracas": {
+          "x": 708,
+          "y": 2922
+        },
+        "location.Burgui": {
+          "x": 3982,
+          "y": 2055
+        },
+        "chapter.CadenesBlanques": {
+          "x": 3972,
+          "y": 1401
+        },
+        "narrativeBlock.TragediaElixe.Ximun": {
+          "x": 2372,
+          "y": 2630
+        },
+        "narrativeBlock.TragediaElixe.Cosins": {
+          "x": 1852,
+          "y": 1179
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Jurament": {
+          "x": 2206,
+          "y": 2035
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Eines": {
+          "x": 1934,
+          "y": 1786
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": 1494,
+          "y": 1758
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre": {
+          "x": 1450,
+          "y": 2050
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": 428,
+          "y": 1170
+        },
+        "character.npc.Ximun": {
+          "x": 3612,
+          "y": 1371
+        },
+        "intention.npc.XimunAvisar": {
+          "x": 3692,
+          "y": 2055
+        },
+        "item.ProfeciaXimun": {
+          "x": 3272,
+          "y": 2055
+        },
+        "item.MisteriEscapulari": {
+          "x": 1558,
+          "y": 2491
+        },
+        "character.npc.Marine": {
+          "x": 966,
+          "y": 2033
+        },
+        "character.npc.MonjosLeire": {
+          "x": 1098,
+          "y": 2477
+        },
+        "item.EscapulariSagrat": {
+          "x": 1474,
+          "y": 2942
+        },
+        "item.AnellaFerro": {
+          "x": 3382,
+          "y": 2630
+        },
+        "character.pj.Antso": {
+          "x": 3472,
+          "y": 700
+        },
+        "intention.pj.AntsoProtegirCosi": {
+          "x": 3012,
+          "y": 2055
+        },
+        "situation.CosiXimun": {
+          "x": 3132,
+          "y": 2491
+        },
+        "character.pj.Xoana": {
+          "x": 2572,
+          "y": 2033
+        },
+        "item.BebedizoSuenos": {
+          "x": 2712,
+          "y": 2491
+        },
+        "item.CarnAdormidora": {
+          "x": 1828,
+          "y": 2630
+        },
+        "narrativeBlock.CarnAdormidora": {
+          "x": 2028,
+          "y": 2776
+        }
+      },
+      "exclude": [
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_hab",
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_estable",
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_escalfar"
+      ]
+    },
+    {
+      "id": "nb-4-esclau-mes-fidel",
+      "section": "Capítols",
+      "title": "4. 30oct L'Esclau més Fidel",
+      "intro": "A l'alba del 30 d'octubre els gossos del poble embogeixen i ataquen els seus amos; els vilatans supliquen ajuda als viatgers.",
+      "entities": [
+        "narrativeBlock.EsclauFidel*",
+        "narrativeBlock.SuplicaVilatans*",
+        "playerAction.EsclauFidel.*",
+        "playerAction.SuplicaVilatans.*",
+        "location.30oct.matinada",
+        "chapter.LEsclauMésFildel",
+        "situation.DefensaGossos",
+        "character.creature.Gossos",
+        "character.creature.DonaUrraca",
+        "situation.UrracaEmbogeix",
+        "item.BebedizoSuenos",
+        "item.CarnAdormidora",
+        "character.npc.AldeansBurgui",
+        "intention.npc.AldeansDemanaAjuda",
+        "item.DilemaSalvatierra",
+        "location.SalvatierraEsca",
+        "character.pj.Pelayo",
+        "intention.pj.PelayoSortirIntacte",
+        "narrativeBlock.CarnAdormidora"
+      ],
+      "positions": {
+        "narrativeBlock.EsclauFidel": {
+          "x": 96,
+          "y": -103
+        },
+        "narrativeBlock.SuplicaVilatans": {
+          "x": 922,
+          "y": -101
+        },
+        "location.30oct.matinada": {
+          "x": -183,
+          "y": 21
+        },
+        "chapter.LEsclauMésFildel": {
+          "x": -56,
+          "y": 323
+        },
+        "narrativeBlock.CarnAdormidora": {
+          "x": -500,
+          "y": -103
+        }
+      },
+      "sides": {}
+    },
+    {
+      "id": "nb-5-bosc-elixe",
+      "section": "Capítols",
+      "title": "5. El Bosc d'Elixe",
+      "intro": "Travessia pel bosc tenebrós, entre veus d'ànimes turmentades.",
+      "entities": [
+        "narrativeBlock.BoscTenebros*",
+        "playerAction.BoscTenebros.*",
+        "location.BoscElixe",
+        "situation.VeusEmbogidores",
+        "situation.TrobadaSobrenatural",
+        "situation.VeusDelBosc",
+        "situation.TrobadesBosc",
+        "situation.RequiemVeus",
+        "character.pj.Oria",
+        "intention.pj.OriaAmagar",
+        "character.creature.Satirs",
+        "character.creature.Mandragores",
+        "character.creature.Hades"
+      ],
+      "positions": {
+        "narrativeBlock.BoscTenebros": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": "nb-6-iditxa",
+      "section": "Capítols",
+      "title": "6. L'Iditxa",
+      "intro": "La serventa d'Elixe, disfressada d'àvia càlida, intenta enverinar i sotmetre els viatgers.",
+      "entities": [
+        "chapter.EnganyIditxa",
+        "character.npc.Iditxa",
+        "item.PocioDominacio",
+        "situation.TrobadesBosc",
+        "location.CabanaBruixa",
+        "situation.LlindarPossessio",
+        "narrativeBlock.CabanaIditxa",
+        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Fracas",
+        "situation.OriaImmune",
+        "narrativeBlock.CabanaIditxa*",
+        "playerAction.CabanaIditxa.*",
+        "intention.npc.IditxaEngany",
+        "character.pj.Oria",
+        "item.TalismaRiquesa",
+        "item.TalismaResistenciaFred"
+      ],
+      "positions": {
+        "narrativeBlock.CabanaIditxa": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": "nb-7-cabana",
+      "section": "Capítols",
+      "title": "7. La Cabana",
+      "intro": "Sota el terra de la cabana jau el cos d'Elixe amb l'escapulari sagrat al coll.",
+      "entities": [
+        "narrativeBlock.ExorcismeEscapulari*",
+        "playerAction.ExorcismeEscapulari.*",
+        "location.CabanaBruixa",
+        "situation.LlindarPossessio",
+        "situation.DeslliurarEscapulari",
+        "situation.TreientEscapulariDeLAmagatall",
+        "situation.PacteXoana",
+        "character.npc.ElixeAnima",
+        "character.npc.ElixeCadaver",
+        "intention.npc.ElixeVenjanca",
+        "item.EscapulariSagrat",
+        "item.AnellaFerro",
+        "item.EinesLeire",
+        "item.BendicioSantNuno",
+        "character.creature.DonaUrraca",
+        "character.pj.Xoana",
+        "intention.pj.XoanaSaber"
+      ],
+      "positions": {
+        "narrativeBlock.ExorcismeEscapulari": {
+          "x": 0,
+          "y": 0
+        },
+        "narrativeBlock.ExorcismeEscapulari.Urraca": {
+          "x": 0,
+          "y": 160
+        }
+      }
+    },
+    {
+      "id": "nb-8-retorn-elixe",
+      "section": "Capítols",
+      "title": "8. 1Nov El Retorn d'Elixe",
+      "intro": "La nit de Tots Sants: Burgui recobra la calma, o els morts liderats per Mariñe s'alcen.",
+      "entities": [
+        "narrativeBlock.ResolucioTotsSants*",
+        "playerAction.ResolucioTotsSants.*",
+        "location.CementiriBurgui",
+        "chapter.NitTotsSants",
+        "situation.DesenllacTotsSants",
+        "character.npc.Marine",
+        "intention.npc.MarineProteccio",
+        "character.creature.MortsBurgui",
+        "character.npc.Ximun",
+        "character.npc.ElixeAnima",
+        "intention.npc.ElixeVenjanca",
+        "cosmicStatistic.KarmicMatrix"
+      ],
+      "positions": {
+        "narrativeBlock.ResolucioTotsSants": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": "location-burgui",
+      "section": "Llocs",
+      "title": "Burgui",
+      "entities": ["location.Burgui", "chapter.CadenesBlanques", "situation.EscollirHostalatgeBurgui"]
+    },
+    {
+      "id": "location-boscelixe",
+      "section": "Llocs",
+      "title": "Bosc Elixe",
+      "entities": ["location.BoscElixe", "situation.VeusEmbogidores"]
+    },
+    {
+      "id": "location-cabanabruixa",
+      "section": "Llocs",
+      "title": "Cabana Bruixa",
+      "en.ities": ["location.CabanaBruixa", "chapter.EnganyIditxa"]
+    },
+    {
+      "id": "location-cementiriburgui",
+      "section": "Llocs",
+      "title": "Cementiri Burgui",
+      "entities": ["location.CementiriBurgui", "character.npc.Ximun"]
+    },
+    {
+      "id": "location-salvatierraesca",
+      "section": "Llocs",
+      "title": "Salvatierra Esca",
+      "entities": ["location.SalvatierraEsca", "item.DilemaSalvatierra"]
+    },
+    {
+      "id": "location-28oct",
+      "section": "Llocs",
+      "title": "28oct",
+      "entities": ["location.28oct"]
+    },
+    {
+      "id": "location-29oct-mati",
+      "section": "Llocs",
+      "title": "29oct mati",
+      "entities": ["location.29oct.mati"]
+    },
+    {
+      "id": "location-30oct-matinada",
+      "section": "Llocs",
+      "title": "30oct matinada",
+      "entities": ["location.30oct.matinada"]
+    },
+    {
       "id": "blocs-narratius",
       "section": "narrativeBlock",
       "title": "Blocs Narratius",
       "intro": "Seqüència exclusiva de Blocs Narratius (narrativeBlock) del mòdul El Regreso d'Aquelarre sota el motor Liber Daemonum.",
-      "entities": [
-        "narrativeBlock.*",
-        "narrativeAction.*",
-        "playerAction.*",
-        "playerAction.TragediaElixe.ClaraDeYesa.opt_escoltar",
-        "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_olor",
-        "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_carta",
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.ClaraDeYesa.opt_llegir_carta",
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.BernatDAran.opt_llegir_carta",
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.Exit.ClaraDeYesa.a38",
-        "playerAction.VigilanciaEstables.BernatDAran.opt_barricada"
-      ],
+      "entities": ["narrativeBlock.*", "narrativeAction.*", "playerAction.*"],
       "positions": {
         "narrativeBlock.ArribadaBurgui": {
           "x": 236,
@@ -1252,7 +2265,7 @@
           "x": 250,
           "y": 220
         },
-        "narrativeBlock.TragediaElixe": {
+        "narrativeBlock.TragediaElixe.Ximun": {
           "x": 250,
           "y": 360
         },
@@ -1279,10 +2292,6 @@
         "narrativeBlock.ResolucioTotsSants": {
           "x": 250,
           "y": 1200
-        },
-        "narrativeBlock.VigilanciaEstables": {
-          "x": 586,
-          "y": 12
         },
         "narrativeBlock.HerbesCambraFunebre": {
           "x": 581,
@@ -1312,38 +2321,6 @@
           "x": 1466,
           "y": 340
         },
-        "playerAction.TragediaElixe.ClaraDeYesa.opt_escoltar": {
-          "x": 300,
-          "y": 1320
-        },
-        "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_olor": {
-          "x": 300,
-          "y": 1410
-        },
-        "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_carta": {
-          "x": 300,
-          "y": 1500
-        },
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.ClaraDeYesa.opt_llegir_carta": {
-          "x": 296,
-          "y": 1569
-        },
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.BernatDAran.opt_llegir_carta": {
-          "x": 300,
-          "y": 1680
-        },
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.Exit.ClaraDeYesa.a38": {
-          "x": 1454,
-          "y": 708
-        },
-        "playerAction.VigilanciaEstables.BernatDAran.opt_barricada": {
-          "x": 300,
-          "y": 1920
-        },
-        "narrativeBlock.VigilanciaEstables.Barricada": {
-          "x": 1456,
-          "y": 1050
-        },
         "narrativeBlock.ExorcismeEscapulari.Urraca": {
           "x": 581,
           "y": 1060
@@ -1351,6 +2328,50 @@
         "narrativeBlock.Sobretaula": {
           "x": -250,
           "y": 360
+        },
+        "narrativeBlock.CarnAdormidora": {
+          "x": -250,
+          "y": 480
+        },
+        "narrativeBlock.CadenesBlanques.SeguirXimun": {
+          "x": -179,
+          "y": 71
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": -560,
+          "y": 220
+        },
+        "narrativeBlock.TragediaElixe.Cosins": {
+          "x": -560,
+          "y": -60
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Jurament": {
+          "x": -900,
+          "y": -200
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Eines": {
+          "x": -900,
+          "y": -60
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": -900,
+          "y": 80
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre": {
+          "x": -1200,
+          "y": 80
+        },
+        "narrativeBlock.TragediaElixe.Veins.Bosc": {
+          "x": -900,
+          "y": 220
+        },
+        "narrativeBlock.TragediaElixe.Veins.Escapulari.Exit": {
+          "x": -900,
+          "y": 360
+        },
+        "narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas": {
+          "x": -900,
+          "y": 500
         }
       },
       "sides": {
@@ -1363,265 +2384,348 @@
           "from": "top"
         }
       },
-      "exclude": ["playerAction.HerbesCambraFunebre.ExaminarBagul.ClaraDeYesa.plantes"]
+      "exclude": []
     },
     {
-      "id": "nb-1-arribada-burgui",
+      "id": "tracking-3",
       "section": "narrativeBlock",
-      "title": "1. Arribada a Burgui",
-      "intro": "La primera nit a l'hostal de Burgui: l'arribada sota la nevada i la separació de PJs entre els estables (Bernat) i la cambra fúnebre (Clara).",
-      "entities": ["narrativeBlock.ArribadaBurgui*", "narrativeBlock.NitABurgui*"],
+      "title": "Antso Iriarte",
+      "character": 3,
+      "direction": "LR",
+      "entities": [
+        "narrativeBlock.ArribadaBurgui",
+        "narrativeBlock.hall.LlarDeFocIXafarderies",
+        "narrativeBlock.estable.InquietudBestiar",
+        "narrativeBlock.chapter.closing",
+        "narrativeBlock.CadenesBlanques",
+        "narrativeBlock.CadenesBlanques.PortarLlenya",
+        "narrativeBlock.CadenesBlanques.SeguirXimun",
+        "narrativeBlock.TragediaElixe.Veins",
+        "narrativeBlock.TragediaElixe.Cosins",
+        "playerAction.CadenesBlanques.SeguirXimun.AntsoIriarte.opt_cosi",
+        "narrativeBlock.TragediaElixe.Cosins.Jurament",
+        "narrativeBlock.TragediaElixe.Cosins.Eines",
+        "narrativeBlock.TragediaElixe.Cosins.Explicar",
+        "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_eines",
+        "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_explicar",
+        "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_jurar",
+        "playerAction.TragediaElixe.Cosins.Eines.AntsoIriarte.opt_tornar"
+      ],
+      "positions": {
+        "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_eines": {
+          "x": 1315,
+          "y": 343
+        },
+        "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_explicar": {
+          "x": 1310,
+          "y": 710
+        },
+        "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_jurar": {
+          "x": 1314,
+          "y": 528
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Jurament": {
+          "x": 1515,
+          "y": 620
+        },
+        "narrativeBlock.TragediaElixe.Cosins": {
+          "x": 918,
+          "y": 687
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": 1503,
+          "y": 1079
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Eines": {
+          "x": 1499,
+          "y": 792
+        },
+        "narrativeBlock.ArribadaBurgui": {
+          "x": -332,
+          "y": 506
+        },
+        "narrativeBlock.hall.LlarDeFocIXafarderies": {
+          "x": 713,
+          "y": 279
+        },
+        "narrativeBlock.estable.InquietudBestiar": {
+          "x": 662,
+          "y": 160
+        },
+        "narrativeBlock.chapter.closing": {
+          "x": 1075,
+          "y": 102
+        },
+        "narrativeBlock.CadenesBlanques": {
+          "x": -64,
+          "y": 505
+        },
+        "narrativeBlock.CadenesBlanques.PortarLlenya": {
+          "x": 2246,
+          "y": 960
+        },
+        "narrativeBlock.CadenesBlanques.SeguirXimun": {
+          "x": 308,
+          "y": 348
+        },
+        "playerAction.CadenesBlanques.SeguirXimun.AntsoIriarte.opt_cosi": {
+          "x": 617,
+          "y": 563
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": 2502,
+          "y": 298
+        }
+      }
+    },
+    {
+      "id": "tracking-4",
+      "section": "narrativeBlock",
+      "title": "Pelayo de Valdeón",
+      "character": 4,
+      "direction": "LR",
+      "entities": [
+        "narrativeBlock.ArribadaBurgui",
+        "narrativeBlock.hall.LlarDeFocIXafarderies",
+        "narrativeBlock.estable.InquietudBestiar",
+        "narrativeBlock.chapter.closing",
+        "narrativeBlock.CadenesBlanques",
+        "narrativeBlock.CadenesBlanques.PortarLlenya",
+        "narrativeBlock.CadenesBlanques.SeguirXimun",
+        "narrativeBlock.TragediaElixe.Veins",
+        "playerAction.CadenesBlanques.SeguirXimun.PelayoDeValdeon.opt_vei",
+        "playerAction.TragediaElixe.Veins.PelayoDeValdeon.opt_bosc",
+        "narrativeBlock.TragediaElixe.Cosins.Explicar",
+        "playerAction.TragediaElixe.Cosins.Explicar.PelayoDeValdeon.opt_tornar"
+      ],
       "positions": {
         "narrativeBlock.ArribadaBurgui": {
           "x": 0,
           "y": 0
         },
-        "narrativeBlock.VigilanciaEstables": {
-          "x": -560,
-          "y": 160
-        },
-        "narrativeBlock.HerbesCambraFunebre": {
-          "x": 280,
-          "y": 160
-        },
-        "playerAction.VigilanciaEstables.BernatDAran.opt_barricada": {
-          "x": -560,
-          "y": 320
-        },
-        "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_olor": {
-          "x": 0,
-          "y": 320
-        },
-        "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_carta": {
-          "x": 560,
-          "y": 320
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul": {
-          "x": 0,
-          "y": 460
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta": {
-          "x": 560,
-          "y": 460
-        },
-        "playerAction.HerbesCambraFunebre.ExaminarBagul.ClaraDeYesa.plantes": {
-          "x": 0,
-          "y": 600
-        },
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.ClaraDeYesa.opt_llegir_carta": {
-          "x": 420,
-          "y": 600
-        },
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.BernatDAran.opt_llegir_carta": {
-          "x": 700,
-          "y": 600
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Exit": {
-          "x": -140,
-          "y": 760
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Fracas": {
-          "x": 140,
-          "y": 760
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Exit": {
-          "x": 420,
-          "y": 760
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Fracas": {
-          "x": 700,
-          "y": 760
-        },
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.Exit.ClaraDeYesa.a38": {
-          "x": 420,
-          "y": 900
-        },
-        "narrativeBlock.VigilanciaEstables.Barricada": {
-          "x": -280,
-          "y": 1040
-        }
-      }
-    },
-    {
-      "id": "nb-2-cadenes-blanques",
-      "section": "narrativeBlock",
-      "title": "2. Cadenes Blanques",
-      "intro": "El 29 d'octubre la tempesta de neu aïlla Burgui: primer vers profètic, «presos per cadenes blanques».",
-      "entities": [
-        "narrativeBlock.CadenesBlanques*",
-        "narrativeBlock.Sobretaula",
-        "playerAction.CadenesBlanques.*",
-        "narrativeBlock.NitABurgui*",
-        "narrativeBlock.VigilanciaEstables*",
-        "narrativeBlock.HerbesCambraFunebre*",
-        "playerAction.ArribadaBurgui.*",
-        "playerAction.NitABurgui.*",
-        "playerAction.VigilanciaEstables.*",
-        "playerAction.HerbesCambraFunebre.*"
-      ],
-      "positions": {
-        "narrativeBlock.CadenesBlanques": {
-          "x": 0,
+        "narrativeBlock.hall.LlarDeFocIXafarderies": {
+          "x": 310,
           "y": 0
         },
-        "narrativeBlock.VigilanciaEstables": {
-          "x": -112,
-          "y": 782
+        "narrativeBlock.estable.InquietudBestiar": {
+          "x": 620,
+          "y": 0
         },
-        "narrativeBlock.HerbesCambraFunebre": {
-          "x": 206,
-          "y": 777
+        "narrativeBlock.chapter.closing": {
+          "x": 930,
+          "y": 0
         },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul": {
-          "x": 281,
-          "y": 935
-        },
-        "narrativeBlock.VigilanciaEstables.Barricada": {
-          "x": -532,
-          "y": 1755
-        },
-        "playerAction.VigilanciaEstables.BernatDAran.opt_barricada": {
-          "x": -371,
-          "y": 965
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta": {
-          "x": 753,
-          "y": 938
-        },
-        "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_olor": {
-          "x": 1237,
-          "y": 975
-        },
-        "playerAction.HerbesCambraFunebre.ClaraDeYesa.opt_carta": {
-          "x": 1548,
-          "y": 985
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Fracas": {
-          "x": 647,
-          "y": 1338
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Exit": {
-          "x": 996,
-          "y": 1338
-        },
-        "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Exit": {
-          "x": -57,
-          "y": 1318
-        },
-        "playerAction.HerbesCambraFunebre.ExaminarCarta.Exit.ClaraDeYesa.a38": {
-          "x": 452,
-          "y": 1597
-        },
-        "narrativeBlock.CadenesBlanques.SeguirXimun": {
-          "x": -560,
-          "y": 220
+        "narrativeBlock.CadenesBlanques": {
+          "x": 1240,
+          "y": 0
         },
         "narrativeBlock.CadenesBlanques.PortarLlenya": {
-          "x": 0,
-          "y": 220
-        },
-        "narrativeBlock.CadenesBlanques.CamiYesa": {
-          "x": 560,
-          "y": 220
-        },
-        "narrativeBlock.Sobretaula": {
-          "x": 0,
-          "y": 480
-        }
-      }
-    },
-    {
-      "id": "nb-3-historia-ximun",
-      "section": "narrativeBlock",
-      "title": "3. La Història de Ximún",
-      "intro": "En Ximún repeteix versos en basc i els veïns expliquen la tragèdia d'Elixe i l'escapulari sagrat.",
-      "entities": ["narrativeBlock.TragediaElixe*", "playerAction.TragediaElixe.*"],
-      "positions": {
-        "narrativeBlock.TragediaElixe": {
-          "x": 0,
+          "x": 1550,
           "y": 0
         },
-        "playerAction.TragediaElixe.ClaraDeYesa.opt_escoltar": {
-          "x": 0,
-          "y": 160
+        "narrativeBlock.CadenesBlanques.SeguirXimun": {
+          "x": 1860,
+          "y": 0
+        },
+        "playerAction.CadenesBlanques.SeguirXimun.PelayoDeValdeon.opt_vei": {
+          "x": 2170,
+          "y": 0
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": 2480,
+          "y": 0
+        },
+        "playerAction.TragediaElixe.Veins.PelayoDeValdeon.opt_bosc": {
+          "x": 2790,
+          "y": 0
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": 3100,
+          "y": 0
         }
       }
     },
     {
-      "id": "nb-4-esclau-mes-fidel",
+      "id": "tracking-5",
       "section": "narrativeBlock",
-      "title": "4. L'Esclau més Fidel",
-      "intro": "A l'alba del 30 d'octubre els gossos del poble embogeixen i ataquen els seus amos; els vilatans supliquen ajuda als viatgers.",
+      "title": "Xoana de Mondoñedo",
+      "character": 5,
+      "direction": "LR",
       "entities": [
-        "narrativeBlock.EsclauFidel*",
-        "narrativeBlock.SuplicaVilatans*",
-        "playerAction.EsclauFidel.*",
-        "playerAction.SuplicaVilatans.*"
+        "narrativeBlock.ArribadaBurgui",
+        "narrativeBlock.hall.LlarDeFocIXafarderies",
+        "narrativeBlock.estable.InquietudBestiar",
+        "narrativeBlock.chapter.closing",
+        "narrativeBlock.CadenesBlanques",
+        "narrativeBlock.CadenesBlanques.PortarLlenya",
+        "narrativeBlock.CadenesBlanques.SeguirXimun",
+        "narrativeBlock.TragediaElixe.Veins",
+        "playerAction.hall.LlarDeFocIXafarderies.XoanaDeMondonedo.a60",
+        "playerAction.CadenesBlanques.SeguirXimun.XoanaDeMondonedo.opt_vei",
+        "playerAction.TragediaElixe.Veins.XoanaDeMondonedo.opt_escapulari",
+        "narrativeBlock.TragediaElixe.Cosins.Explicar",
+        "playerAction.TragediaElixe.Cosins.Explicar.XoanaDeMondonedo.opt_tornar"
       ],
       "positions": {
-        "narrativeBlock.EsclauFidel": {
+        "narrativeBlock.ArribadaBurgui": {
           "x": 0,
           "y": 0
         },
-        "narrativeBlock.SuplicaVilatans": {
-          "x": 0,
-          "y": 160
-        }
-      }
-    },
-    {
-      "id": "nb-5-bosc-elixe",
-      "section": "narrativeBlock",
-      "title": "5. El Bosc d'Elixe",
-      "intro": "Travessia pel bosc tenebrós, entre veus d'ànimes turmentades.",
-      "entities": ["narrativeBlock.BoscTenebros*", "playerAction.BoscTenebros.*"],
-      "positions": {
-        "narrativeBlock.BoscTenebros": {
-          "x": 0,
+        "narrativeBlock.hall.LlarDeFocIXafarderies": {
+          "x": 310,
+          "y": 0
+        },
+        "playerAction.hall.LlarDeFocIXafarderies.XoanaDeMondonedo.a60": {
+          "x": 620,
+          "y": 0
+        },
+        "narrativeBlock.estable.InquietudBestiar": {
+          "x": 930,
+          "y": 0
+        },
+        "narrativeBlock.chapter.closing": {
+          "x": 1240,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques": {
+          "x": 1550,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques.PortarLlenya": {
+          "x": 1860,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques.SeguirXimun": {
+          "x": 2170,
+          "y": 0
+        },
+        "playerAction.CadenesBlanques.SeguirXimun.XoanaDeMondonedo.opt_vei": {
+          "x": 2480,
+          "y": 0
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": 2790,
+          "y": 0
+        },
+        "playerAction.TragediaElixe.Veins.XoanaDeMondonedo.opt_escapulari": {
+          "x": 3100,
+          "y": 0
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": 3410,
           "y": 0
         }
       }
     },
     {
-      "id": "nb-6-iditxa",
+      "id": "tracking-6",
       "section": "narrativeBlock",
-      "title": "6. L'Iditxa",
-      "intro": "La serventa d'Elixe, disfressada d'àvia càlida, intenta enverinar i sotmetre els viatgers.",
-      "entities": ["narrativeBlock.CabanaIditxa*", "playerAction.CabanaIditxa.*"],
+      "title": "Oria de Jaca",
+      "character": 6,
+      "direction": "LR",
+      "entities": [
+        "narrativeBlock.ArribadaBurgui",
+        "narrativeBlock.hall.LlarDeFocIXafarderies",
+        "narrativeBlock.estable.InquietudBestiar",
+        "narrativeBlock.chapter.closing",
+        "narrativeBlock.CadenesBlanques",
+        "narrativeBlock.CadenesBlanques.PortarLlenya",
+        "narrativeBlock.CadenesBlanques.SeguirXimun",
+        "narrativeBlock.TragediaElixe.Veins",
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_escalfar",
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_estable",
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_hab",
+        "playerAction.CadenesBlanques.OriaDeJaca.opt_llenya",
+        "playerAction.CadenesBlanques.OriaDeJaca.opt_seguir",
+        "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_observar",
+        "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_explicar",
+        "playerAction.CadenesBlanques.SeguirXimun.OriaDeJaca.opt_anella",
+        "playerAction.TragediaElixe.Veins.OriaDeJaca.opt_bosc",
+        "narrativeBlock.TragediaElixe.Cosins.Explicar",
+        "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_entendre",
+        "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_tornar",
+        "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre"
+      ],
       "positions": {
-        "narrativeBlock.CabanaIditxa": {
-          "x": 0,
-          "y": 0
-        }
-      }
-    },
-    {
-      "id": "nb-7-cabana",
-      "section": "narrativeBlock",
-      "title": "7. La Cabana",
-      "intro": "Sota el terra de la cabana jau el cos d'Elixe amb l'escapulari sagrat al coll.",
-      "entities": ["narrativeBlock.ExorcismeEscapulari*", "playerAction.ExorcismeEscapulari.*"],
-      "positions": {
-        "narrativeBlock.ExorcismeEscapulari": {
+        "narrativeBlock.ArribadaBurgui": {
           "x": 0,
           "y": 0
         },
-        "narrativeBlock.ExorcismeEscapulari.Urraca": {
-          "x": 0,
-          "y": 160
-        }
-      }
-    },
-    {
-      "id": "nb-8-retorn-elixe",
-      "section": "narrativeBlock",
-      "title": "8. El Retorn d'Elixe",
-      "intro": "La nit de Tots Sants: Burgui recobra la calma, o els morts liderats per Mariñe s'alcen.",
-      "entities": ["narrativeBlock.ResolucioTotsSants*", "playerAction.ResolucioTotsSants.*"],
-      "positions": {
-        "narrativeBlock.ResolucioTotsSants": {
-          "x": 0,
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_escalfar": {
+          "x": 310,
           "y": 0
+        },
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_estable": {
+          "x": 310,
+          "y": 90
+        },
+        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_hab": {
+          "x": 310,
+          "y": 180
+        },
+        "narrativeBlock.hall.LlarDeFocIXafarderies": {
+          "x": 620,
+          "y": 0
+        },
+        "narrativeBlock.estable.InquietudBestiar": {
+          "x": 930,
+          "y": 0
+        },
+        "narrativeBlock.chapter.closing": {
+          "x": 1240,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques": {
+          "x": 1550,
+          "y": 0
+        },
+        "playerAction.CadenesBlanques.OriaDeJaca.opt_llenya": {
+          "x": 1860,
+          "y": 0
+        },
+        "playerAction.CadenesBlanques.OriaDeJaca.opt_seguir": {
+          "x": 1860,
+          "y": 90
+        },
+        "narrativeBlock.CadenesBlanques.PortarLlenya": {
+          "x": 2170,
+          "y": 0
+        },
+        "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_observar": {
+          "x": 2480,
+          "y": 0
+        },
+        "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_explicar": {
+          "x": 2480,
+          "y": 90
+        },
+        "narrativeBlock.CadenesBlanques.SeguirXimun": {
+          "x": 2790,
+          "y": 0
+        },
+        "playerAction.CadenesBlanques.SeguirXimun.OriaDeJaca.opt_anella": {
+          "x": 3100,
+          "y": 0
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": 3410,
+          "y": 0
+        },
+        "playerAction.TragediaElixe.Veins.OriaDeJaca.opt_bosc": {
+          "x": 3720,
+          "y": 0
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": 4030,
+          "y": 0
+        },
+        "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_entendre": {
+          "x": 4340,
+          "y": 0
+        },
+        "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_tornar": {
+          "x": 4340,
+          "y": 90
         }
       }
     }
