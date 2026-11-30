@@ -103,6 +103,7 @@
 .reactflow-app .card-cols td:last-child { color: var(--color-neutral-500); text-align: right; }
 
 /* ZenUML sequence pages: the SVG brings its own styles, these add dimension colors and focus. */
+.reactflow-app .sequence-wrap { position: relative; height: 100%; }
 .reactflow-app .sequence { height: 100%; overflow: auto; padding: 16px; box-sizing: border-box; }
 .reactflow-app .sequence [data-ref] { cursor: pointer; transition: opacity .2s; }
 .reactflow-app .sequence .participant[data-ref] .participant-box { stroke: var(--dim); stroke-width: 2; }

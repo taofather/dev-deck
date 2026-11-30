@@ -406,9 +406,9 @@ function BoardHits({ query, go }) {
   );
 }
 
-// onHover(ref, nodeElement) / onHover(null): the flow modal's tooltip.
-function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, query = '' }) {
+function Diagram({ doc, page, entity, hidden, edit, onPick, zoomTo, query = '' }) {
   const base = useMemo(() => layout(page), [page]);
+  const tooltip = useNodeTooltip();
   const dark = useDark();
   const { fitView, screenToFlowPosition, getIntersectingNodes, getInternalNode } = useReactFlow();
   // Dragged positions live here until the page changes (the Diagram key remounts this state).
@@ -549,9 +549,9 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
         }
         if (n.data.ref && (n.type === 'card' || e.target.closest('.lane-label'))) (onPick ?? ((r) => go(doc.id, page.id, r)))(n.data.ref);
       }}
-      onNodeMouseEnter={onHover && ((e, n) => n.type === 'card' && onHover(n.data.ref, e.target.closest('.react-flow__node')))}
-      onNodeMouseLeave={onHover && (() => onHover(null))}
-      onMoveStart={onHover && (() => onHover(null))}
+      onNodeMouseEnter={(e, n) => n.type === 'card' && tooltip.enter(n.data.ref, e.target.closest('.react-flow__node'), e.ctrlKey)}
+      onNodeMouseLeave={tooltip.leave}
+      onMoveStart={tooltip.hide}
       onEdgeClick={(_, e) => e.data.rel && (onPick ? setPicked((p) => (p === e.data.rel ? null : e.data.rel)) : go(doc.id, page.id, e.data.rel))}
       onPaneClick={() => (linkFrom ? setLinkFrom(null) : onPick ? setPicked(null) : go(doc.id, page.id))}
       // Links are relations, drawn on entity pages; flow pages (nodes + edges) only move.
@@ -573,6 +573,7 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
       )}
       <Controls />
       <MiniMap pannable zoomable nodeColor={(n) => DIMENSIONS[n.data.dim]?.color ?? 'transparent'} />
+      {tooltip.view}
       {edit && (
         <FlowPanel position="top-left">
           {page.entities && (
@@ -629,13 +630,32 @@ function Sequence({ doc, page, entity, hidden }) {
     root.querySelector('.focused')?.scrollIntoView({ block: 'center', inline: 'center' });
   }, [svg, entity, hidden]);
 
+  // Ctrl + hover on a participant or message: its NodeTooltip, as on React Flow diagrams.
+  const tooltip = useNodeTooltip();
+  const overEl = useRef(null);
+  const move = (e) => {
+    const el = e.target.closest('[data-ref]');
+    if (el === overEl.current) return;
+    overEl.current = el;
+    el ? tooltip.enter(el.dataset.ref, el, e.ctrlKey) : tooltip.leave();
+  };
+  const out = () => {
+    overEl.current = null;
+    tooltip.leave();
+  };
   return (
-    <div
-      ref={box}
-      className="sequence"
-      onClick={(e) => go(doc.id, page.id, e.target.closest('[data-ref]')?.dataset.ref)}
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+    <div className="sequence-wrap">
+      <div
+        ref={box}
+        className="sequence"
+        onClick={(e) => go(doc.id, page.id, e.target.closest('[data-ref]')?.dataset.ref)}
+        onMouseMove={move}
+        onMouseLeave={out}
+        onScroll={tooltip.hide}
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+      {tooltip.view}
+    </div>
   );
 }
 
@@ -898,9 +918,11 @@ const propValue = (v) => {
   return String(v);
 };
 
-// A big hover card over the flow modal: Text, Why and Properties of the entity, per doc that describes it.
-function NodeTooltip({ id, anchor, box, onMouseEnter, onMouseLeave }) {
+// A big hover card over a diagram: Text, Why and Properties of the entity, per doc that describes it.
+// It sits in the diagram's positioned box: the React Flow wrapper, or the sequence's.
+function NodeTooltip({ id, anchor, onMouseEnter, onMouseLeave }) {
   const described = entityDocs(id);
+  const box = anchor.closest('.react-flow, .sequence-wrap');
   const r = anchor.getBoundingClientRect();
   const b = box.getBoundingClientRect();
   const W = 420;
@@ -935,43 +957,57 @@ function NodeTooltip({ id, anchor, box, onMouseEnter, onMouseLeave }) {
   );
 }
 
+// NodeTooltip of the node under the cursor, while Control is pressed (on entering it, or pressed over it).
+// It closes on entering another node, or 2s after the cursor leaves the node or the tooltip:
+// time to reach the tooltip and scroll it, which keeps it open.
+function useNodeTooltip() {
+  const [tip, setTip] = useState(null);
+  const over = useRef(null);
+  const closeTimer = useRef(null);
+  const keepOpen = () => clearTimeout(closeTimer.current);
+  const hide = () => {
+    keepOpen();
+    setTip(null);
+  };
+  const closeLater = () => {
+    keepOpen();
+    closeTimer.current = setTimeout(() => setTip(null), 2000);
+  };
+  const enter = (id, el, ctrl) => {
+    over.current = { id, el };
+    if (ctrl) {
+      keepOpen();
+      setTip(over.current);
+    } else if (tip?.el === el) keepOpen();
+    else hide();
+  };
+  const leave = () => {
+    over.current = null;
+    closeLater();
+  };
+  useEffect(() => {
+    const down = (e) => {
+      if (e.key !== 'Control' || e.repeat || !over.current) return;
+      clearTimeout(closeTimer.current);
+      setTip(over.current);
+    };
+    addEventListener('keydown', down);
+    return () => {
+      removeEventListener('keydown', down);
+      clearTimeout(closeTimer.current);
+    };
+  }, []);
+  const view = tip?.el.isConnected ? <NodeTooltip id={tip.id} anchor={tip.el} onMouseEnter={keepOpen} onMouseLeave={closeLater} /> : null;
+  return { enter, leave, hide, view };
+}
+
 // A click on a node re-centres the flow on it (‹ goes back); ↗ Open leaves the modal for the centre node (onPick).
 function FlowModal({ doc, id, hidden, onPick, onClose }) {
   const [depth, setDepth] = useState(1);
   const [trail, setTrail] = useState([id]);
   const center = trail[trail.length - 1];
-  const [hover, setHover] = useState(null);
-  const canvas = useRef(null);
-  // The tooltip opens 250ms after entering a node. It closes on entering another node, or 2s after the
-  // cursor leaves the node or the tooltip: time to reach the tooltip and scroll it, which keeps it open.
-  const openTimer = useRef(null);
-  const closeTimer = useRef(null);
-  const hide = () => {
-    clearTimeout(openTimer.current);
-    clearTimeout(closeTimer.current);
-    setHover(null);
-  };
-  const keepOpen = () => clearTimeout(closeTimer.current);
-  const closeLater = () => {
-    clearTimeout(openTimer.current);
-    clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setHover(null), 2000);
-  };
-  const onHover = (ref, el) => {
-    if (!ref) return closeLater();
-    if (hover?.id === ref && hover.el === el) return keepOpen();
-    hide();
-    openTimer.current = setTimeout(() => setHover({ id: ref, el }), 250);
-  };
-  useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current); }, []);
-  const recenter = (ref) => {
-    hide();
-    if (ref !== center) setTrail((t) => [...t, ref]);
-  };
-  const back = () => {
-    hide();
-    setTrail((t) => (t.length > 1 ? t.slice(0, -1) : t));
-  };
+  const recenter = (ref) => ref !== center && setTrail((t) => [...t, ref]);
+  const back = () => setTrail((t) => (t.length > 1 ? t.slice(0, -1) : t));
   const up = flowOf(center, depth, 'up');
   const down = flowOf(center, depth, 'down');
   const ids = [...new Set([...up, ...down])];
@@ -999,13 +1035,12 @@ function FlowModal({ doc, id, hidden, onPick, onClose }) {
           </span>
           <button className="focus-toggle" title="Close (Esc)" onClick={onClose}>✕</button>
         </div>
-        <div className="modal-canvas" ref={canvas}>
+        <div className="modal-canvas">
           {ids.length > 1 ? (
             <ReactFlowProvider>
-              <Diagram key={key} doc={doc} page={page} entity={center} hidden={hidden} onPick={recenter} onHover={onHover} />
+              <Diagram key={key} doc={doc} page={page} entity={center} hidden={hidden} onPick={recenter} />
             </ReactFlowProvider>
           ) : <p className="muted modal-empty">No relations: nothing comes before or after {center}.</p>}
-          {hover && hover.el?.isConnected && canvas.current && <NodeTooltip id={hover.id} anchor={hover.el} box={canvas.current} onMouseEnter={keepOpen} onMouseLeave={closeLater} />}
         </div>
       </div>
     </div>
