@@ -30,7 +30,8 @@ export const statusesOf = (kind) => STATUSES[kind] ?? [...new Set(Object.values(
 export const OP_STATES = ['pending', 'done', 'fail'];
 // Environments: one `env` per node (an ACC holds there), or OP targets (`status: [{ env, state }]`).
 export const ENVS = ['eph', 'dev', 'staging', 'sandbox', 'prod'];
-export const ID = /^[A-Z][A-Z0-9]*-[\w.-]+$/;
+// Any id of letters, digits, . _ -. A PREFIX- (TASK-, DBT-…) gives the kind unless the entity has a `kind` field.
+export const ID = /^[\w.-]+$/;
 
 const DEFAULT_PAGE = { id: 'overview', section: 'Home', title: 'Everything', entities: '*' };
 const clone = (raw) => structuredClone(raw);

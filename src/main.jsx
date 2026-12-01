@@ -38,9 +38,24 @@ const DIMENSIONS = {
   step: { label: 'Decision step', color: '#56616e', prefixes: [] },
 };
 
-const dimOf = (id) =>
-  Object.keys(DIMENSIONS).find((d) => DIMENSIONS[d].prefixes.includes(id?.split('-')[0])) ?? 'step';
-const isRef = (id) => dimOf(id) !== 'step';
+// A node's kind: its `kind` field (any string: "gcp.bucket", "terraform", "TASK"), else its id prefix (DBT-Orders → DBT).
+const kindFieldOf = (id) => entityDocs(id).find((e) => e.kind)?.kind;
+const kindOf = (id) => kindFieldOf(id) ?? id?.split('-')[0];
+// Kinds registered in a doc's top-level `kinds`, { "gcp.bucket": { color, icon, label } }, become dimensions next to
+// the built-in ones, keyed "kind:<name>" so they never clash. Shared by all docs, like entities; re-read on refresh.
+const registerKinds = () => {
+  for (const k of Object.keys(DIMENSIONS)) if (k.startsWith('kind:')) delete DIMENSIONS[k];
+  for (const d of docs) for (const [name, s] of Object.entries(d.kinds ?? d.raw?.kinds ?? {}))
+    DIMENSIONS[`kind:${name}`] = { label: s.label ?? name, color: s.color ?? DIMENSIONS.step.color, icon: s.icon, prefixes: [name] };
+};
+registerKinds();
+const dimOf = (id) => {
+  const kind = kindOf(id);
+  return Object.keys(DIMENSIONS).find((d) => d.startsWith('kind:') && DIMENSIONS[d].prefixes.includes(kind))
+    ?? Object.keys(DIMENSIONS).find((d) => DIMENSIONS[d].prefixes.includes(kind)) ?? 'step';
+};
+// A node with a `kind` field is a known entity even when its kind has no settings.
+const isRef = (id) => dimOf(id) !== 'step' || !!kindFieldOf(id);
 const colorOf = (id) => DIMENSIONS[dimOf(id)].color;
 // Kinds whose value carries a command, shown as a code block and edited in the panel: QUERY reads, CMD changes.
 const COMMAND_FIELDS = { query: { field: 'query', label: 'Query' }, cmd: { field: 'cmd', label: 'Command' } };
@@ -65,7 +80,7 @@ const ROW_H = 17;
 const colsOf = (id) => entityDocs(id).map((e) => e.columns ?? e.properties).find(Boolean);
 const umlOf = (id) => entityDocs(id).some((e) => e.type === 'uml');
 const methodsOf = (id) => entityDocs(id).map((e) => e.methods).find(Boolean);
-const iconOf = (id) => entityDocs(id).find((e) => e.icon)?.icon;
+const iconOf = (id) => entityDocs(id).find((e) => e.icon)?.icon ?? DIMENSIONS[dimOf(id)].icon;
 // Key-value properties of any node: an entity's `props`, [[key, value], …], drawn as rows inside its card.
 const propsOf = (id) => entityDocs(id).map((e) => e.props).find((p) => p?.length);
 // Labels (post-its, like WIP board notes): an entity's `tags` in any doc, merged.
@@ -266,7 +281,7 @@ function Card({ id, data, selected }) {
         <Icon icon={data.icon} />{data.label}
         {data.env && <span className={`env-badge ${data.env}`} title={`Environment: ${data.env}`}>{data.env}</span>}
         {/* A code change lives in a repo, not an environment: its badge is where it got (wip, review, dev, released). */}
-        {data.ref?.startsWith('COD-') && data.status && <span className="env-badge" title="Code change status">{data.status.text}</span>}
+        {kindOf(data.ref) === 'COD' && data.status && <span className="env-badge" title="Code change status">{data.status.text}</span>}
       </div>
       {data.status?.targets && (
         <div className="card-envs">
@@ -370,7 +385,7 @@ const LINK_LABELS = [[/^PRD$/, /^ADR$/, 'decided by'], [/^PRD$/, /^PLAN$/, 'plan
   [/^PLAN$/, /^(TASK|COD|OP)$/, 'step'], [/^PLAN$/, /^ACC$/, 'done when'], [/^(TASK|COD|OP)$/, /^ACC$/, 'satisfies'],
   [/^TASK$/, /^(COD|OP)$/, 'done by'], [/^COD$/, /^OP$/, 'deployed by'], [/^(TASK|COD|OP)$/, /^(TASK|COD|OP)$/, 'before'],
   [/^ADR$/, /./, 'shapes'], [/^(TASK|COD|OP)$/, /./, 'changes'], [/^ACC$/, /./, 'checks'], [/^PRD$/, /./, 'implemented by']];
-const linkLabel = (a, b) => LINK_LABELS.find(([x, y]) => x.test(a.split('-')[0]) && y.test(b.split('-')[0]))?.[2] ?? '';
+const linkLabel = (a, b) => LINK_LABELS.find(([x, y]) => x.test(kindOf(a)) && y.test(kindOf(b)))?.[2] ?? '';
 
 // onPick: a click on a node calls it instead of navigating (the flow modal); the view then fits all, no zoom.
 // zoomTo: { id } asks for one zoom onto that entity once the route shows it, even where clicks never zoom (editable).
@@ -672,7 +687,7 @@ function EntityEditor({ id, edit }) {
   const [draft, setDraft] = useState(() => ({
     id, text: typeof entry === 'string' ? entry : entry?.text ?? '', why: typeof entry === 'object' ? entry?.why ?? '' : '',
   }));
-  const kind = id.split('-')[0];
+  const kind = kindOf(id);
   // UML: a class box, no status or env; properties edited as `name: type` lines.
   const uml = isUml(entry);
   const lines = (list) => (list ?? []).map(([n, t]) => (t ? `${n}: ${t}` : n)).join('\n');
@@ -690,7 +705,7 @@ function EntityEditor({ id, edit }) {
   const targets = Array.isArray(raw) ? raw : [];
   const needsWhy = ['PRD', 'ADR', 'PLAN'].includes(kind) || draft.why;
   const nextId = draft.id.trim();
-  const problem = !ID.test(nextId) ? 'Id: PREFIX-Name' : nextId !== id && edit.raw.entities?.[nextId] !== undefined ? `${nextId} already exists`
+  const problem = !ID.test(nextId) ? 'Id: letters, digits, . _ -' :nextId !== id && edit.raw.entities?.[nextId] !== undefined ? `${nextId} already exists`
     : (kind === 'PRD' && !draft.why.trim()) ? 'A PRD states its why' : null;
   const set = (k) => (e) => setDraft({ ...draft, [k]: e.target.value });
   const properties = pairs(props);
@@ -702,6 +717,10 @@ function EntityEditor({ id, edit }) {
       {/* Labels and status save at once, like board labels; id, text and why save with the button. */}
       <Labels labels={typeof entry === 'object' ? entry?.tags ?? [] : []} onSave={(tags) => edit.field(id, 'tags', tags)} />
       <label>Id <input value={draft.id} onChange={set('id')} /></label>
+      {/* Saved on blur. Empty: the kind comes from the id prefix. A kind in a doc's `kinds` sets colour and icon. */}
+      <label>Kind <input key={id} defaultValue={typeof entry === 'object' ? entry?.kind ?? '' : ''} placeholder={`${kind} (from the id)`}
+        list="sdd-kinds" onBlur={(e) => e.target.value.trim() !== (entry?.kind ?? '') && edit.field(id, 'kind', e.target.value.trim())} /></label>
+      <datalist id="sdd-kinds">{Object.keys(DIMENSIONS).filter((d) => d.startsWith('kind:')).map((d) => <option key={d} value={d.slice(5)} />)}</datalist>
       <label>Text <textarea rows={4} value={draft.text} onChange={set('text')} /></label>
       {needsWhy && <label>Why <textarea rows={3} value={draft.why} onChange={set('why')} /></label>}
       {uml && <label>Properties <span className="muted">one per line, name: type</span><textarea rows={Math.max(4, properties.length + 1)} value={props} onChange={(e) => setProps(e.target.value)} /></label>}
@@ -1189,6 +1208,7 @@ function App() {
   const [sddError, setSddError] = useState(null);
   const refresh = () => {
     relations = buildRelations();
+    registerKinds();
     setRoute(parseHash());
   };
   // Saves still in flight: a read then could return the file before them and undo an edit on screen
