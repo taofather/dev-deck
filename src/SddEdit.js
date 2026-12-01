@@ -57,6 +57,9 @@ const sameRel = (r, [a, b, label]) => r[0] === a && r[1] === b && (r[2] ?? '') =
 export const SIDES = ['right', 'bottom', 'left', 'top'];
 export const nextSide = (side) => SIDES[(SIDES.indexOf(side) + 1) % SIDES.length];
 
+// The relation that puts a node inside a superblock (dragged onto it): [superblock, node, NEST_LABEL].
+export const NEST_LABEL = 'contains';
+
 export const ops = {
   // One end of a relation's arrow on this page: page.sides["A~B"] = { from, to } (origin and destination side).
   side: (raw, pageId, rel, end, side) => {
@@ -69,6 +72,31 @@ export const ops = {
     const next = clone(raw);
     const page = pageOf(next, pageId);
     page.positions = { ...page.positions, ...Object.fromEntries(moves.map(({ id, x, y }) => [id, { x: Math.round(x), y: Math.round(y) }])) };
+    return next;
+  },
+  // Dragged onto another node: child inside parent's superblock. A node is inside one superblock at most, so its other
+  // NEST_LABEL relations go; its own position goes too (the superblock places it).
+  nest: (raw, pageId, child, parent) => {
+    const next = clone(raw);
+    next.relations = [...(next.relations ?? []).filter(([, b, l]) => !(b === child && l === NEST_LABEL)), [parent, child, NEST_LABEL]];
+    const page = pageOf(next, pageId);
+    if (page.positions) delete page.positions[child];
+    return next;
+  },
+  // Dragged out of its superblock: back on its own at pos.
+  unnest: (raw, pageId, child, parent, pos) => {
+    const next = clone(raw);
+    next.relations = (next.relations ?? []).filter((r) => !sameRel(r, [parent, child, NEST_LABEL]));
+    const page = pageOf(next, pageId);
+    page.positions = { ...page.positions, [child]: { x: Math.round(pos.x), y: Math.round(pos.y) } };
+    return next;
+  },
+  // Rearrange: the page's positions replaced by `moves` (the automatic layout), so every node is placed again and the
+  // ones added later fit around them. Positions of nodes not in moves (children of a superblock, gone nodes) drop.
+  relayout: (raw, pageId, moves) => {
+    const next = clone(raw);
+    const page = pageOf(next, pageId);
+    page.positions = Object.fromEntries(moves.map(({ id, x, y }) => [id, { x: Math.round(x), y: Math.round(y) }]));
     return next;
   },
   // A new node of `kind` at pos, on this page: KIND-New, KIND-New2, …

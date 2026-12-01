@@ -7,7 +7,7 @@ import '../assets/custom/custom.css';
 import './styles.css';
 
 import { docs, replaceSdd, sddDoc } from './content/index.js';
-import { ENVS, ID, NEW_KINDS, OP_STATES, SIDES, isUml, loadSdd, nextSide, ops, prefixOf, saveSdd, statusesOf } from './SddEdit.js';
+import { ENVS, ID, NEST_LABEL, NEW_KINDS, OP_STATES, SIDES, isUml, loadSdd, nextSide, ops, prefixOf, saveSdd, statusesOf } from './SddEdit.js';
 
 const POSITIONS = { right: Position.Right, bottom: Position.Bottom, left: Position.Left, top: Position.Top };
 import { Board, KeyValues, Labels, NoteAside, Stickies, moveNote, noteMatches, useDark } from './Board.jsx';
@@ -113,9 +113,45 @@ function pageGraph(page) {
   return { nodes: page.nodes, edges: page.edges };
 }
 
+// Superblocks (pages listing entities, unless page.superblocks === false): a node with NEST_LABEL relations to others
+// is drawn as a bigger card holding them, child nodes (parentId) stacked under its header. No nesting in depth: a node
+// holding others stays a superblock, not a child. The children move with it; dragged on their own they snap back, or
+// leave it (Diagram's drop menu); their own positions are ignored.
+const SB_PAD = 12;
+const SB_GAP = 8;
+const SB_W = NODE_W + 2 * SB_PAD;
+const superblocksOn = (page) => !!page.entities && page.superblocks !== false;
+const superblocksOf = (page, nodes) => {
+  if (!superblocksOn(page)) return new Map();
+  const byRef = new Map(nodes.map((n) => [n.ref, n]));
+  const parentOf = new Map();
+  for (const n of nodes) {
+    const from = relations.find(([a, b, l]) => b === n.ref && l === NEST_LABEL && byRef.has(a) && a !== n.ref)?.[0];
+    if (from) parentOf.set(n.id, byRef.get(from).id);
+  }
+  new Set(parentOf.values()).forEach((h) => parentOf.delete(h));
+  return parentOf;
+};
+
 function layout(page) {
-  const { edges } = pageGraph(page);
-  const nodes = pageGraph(page).nodes.map((n) => ({ ...n, columns: colsOf(n.ref), uml: umlOf(n.ref), methods: methodsOf(n.ref), icon: n.icon ?? iconOf(n.ref), tags: tagsOf(n.ref), props: propsOf(n.ref), status: statusOf(n.ref), env: envOf(n.ref) }));
+  const { edges: allEdges } = pageGraph(page);
+  const cards = pageGraph(page).nodes.map((n) => ({ ...n, columns: colsOf(n.ref), uml: umlOf(n.ref), methods: methodsOf(n.ref), icon: n.icon ?? iconOf(n.ref), tags: tagsOf(n.ref), props: propsOf(n.ref), status: statusOf(n.ref), env: envOf(n.ref) }));
+  const parentOf = superblocksOf(page, cards);
+  const childrenOf = new Map();
+  parentOf.forEach((p, c) => childrenOf.set(p, [...(childrenOf.get(p) ?? []), cards.find((n) => n.id === c)]));
+  // A superblock's height: its card, then its children stacked; the y of each child inside it.
+  const sbHeight = new Map();
+  const innerY = new Map();
+  childrenOf.forEach((kids, p) => {
+    let y = heightOf(cards.find((n) => n.id === p)) + SB_GAP;
+    kids.forEach((k) => { innerY.set(k.id, y); y += heightOf(k) + SB_GAP; });
+    sbHeight.set(p, y + SB_PAD - SB_GAP);
+  });
+  const nodes = cards.filter((n) => !parentOf.has(n.id));
+  const children = cards.filter((n) => parentOf.has(n.id));
+  const outer = (id) => parentOf.get(id) ?? id;
+  // The nesting relation is the nesting itself: not drawn. Other edges of a child start or end inside its superblock.
+  const edges = allEdges.filter(([a, b]) => parentOf.get(b) !== a);
   // Optional page.groups: [{ id, label, color, icon, ref?, members: [nodeId | groupId] }], drawn as containers.
   // A group with a ref opens that entity's panel when its label is clicked.
   // A group listed in another group's members nests inside it. Groups without any page node are dropped.
@@ -126,10 +162,10 @@ function layout(page) {
   const g = new dagre.graphlib.Graph({ multigraph: true, compound: groups.length > 0 })
     .setGraph({ rankdir: page.direction ?? 'TB', nodesep: 30, ranksep: 60 });
   g.setDefaultEdgeLabel(() => ({}));
-  nodes.forEach((n) => g.setNode(n.id, { width: NODE_W, height: heightOf(n) }));
+  nodes.forEach((n) => g.setNode(n.id, { width: sbHeight.has(n.id) ? SB_W : NODE_W, height: sbHeight.get(n.id) ?? heightOf(n) }));
   groups.forEach((gr) => g.setNode(gr.id, {}));
   groups.forEach((gr) => gr.members.filter((m) => g.hasNode(m)).forEach((m) => g.setParent(m, gr.id)));
-  edges.forEach(([a, b], i) => g.setEdge(a, b, {}, `e${i}`));
+  edges.forEach(([a, b], i) => outer(a) !== outer(b) && g.setEdge(outer(a), outer(b), {}, `e${i}`));
   dagre.layout(g);
   const horizontal = page.direction === 'LR';
   const topLeft = (id) => {
@@ -153,20 +189,29 @@ function layout(page) {
       data: { label: gr.label ?? gr.id, color: gr.color, icon: gr.icon, ref: gr.ref },
     };
   });
-  const refOf = Object.fromEntries(nodes.map((n) => [n.id, n.ref]));
+  const refOf = Object.fromEntries(cards.map((n) => [n.id, n.ref]));
   const relOf = (a, b) => (refOf[a] && refOf[b] ? `${refOf[a]}~${refOf[b]}` : null);
   return {
+    // Parents before children, as React Flow wants.
     nodes: [...groupNodes, ...nodes.map((n) => {
-      const h = heightOf(n);
+      const sb = sbHeight.has(n.id);
       return {
         id: n.id,
         type: 'card',
-        width: NODE_W,
-        height: h,
+        width: sb ? SB_W : NODE_W,
+        height: sbHeight.get(n.id) ?? heightOf(n),
         ...placed(n.id),
-        data: { ...n, dim: dimOf(n.ref), horizontal },
+        data: { ...n, dim: dimOf(n.ref), horizontal, ...(sb && { superblock: true }) },
       };
-    })],
+    }), ...children.map((n) => ({
+      id: n.id,
+      type: 'card',
+      width: NODE_W,
+      height: heightOf(n),
+      parentId: parentOf.get(n.id),
+      position: { x: SB_PAD, y: innerY.get(n.id) },
+      data: { ...n, dim: dimOf(n.ref), horizontal, inner: true },
+    }))],
     // page.edgeType: 'step' (square), 'smoothstep' (rounded corners), 'straight' or 'default' (bezier).
     // An edge between two refs is a relation: clicking it opens #/doc/page/<from>~<to>.
     // page.sides["A~B"]: arrow ends moved off the default sides (rotated in the relation panel; Card's side handles).
@@ -209,7 +254,7 @@ function Card({ id, data, selected }) {
   useEffect(() => {
     if (data.editable) updateNodeInternals(id);
   }, [dragging, data.editable, id, updateNodeInternals]);
-  const cls = ['card', data.kind, data.uml && 'uml', data.focused && 'focused', data.faded && 'faded', data.match && 'match', selected && 'selected',
+  const cls = ['card', data.kind, data.uml && 'uml', data.superblock && 'superblock', data.inner && 'inner', data.focused && 'focused', data.faded && 'faded', data.match && 'match', selected && 'selected',
     (dragging || data.linkTarget) && 'droppable', data.linkSource && 'linking'];
   return (
     <div className={cls.filter(Boolean).join(' ')} style={data.uml ? { borderColor: color } : { borderLeftColor: color }}>
@@ -365,7 +410,7 @@ function BoardHits({ query, go }) {
 function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, query = '' }) {
   const base = useMemo(() => layout(page), [page]);
   const dark = useDark();
-  const { fitView, screenToFlowPosition } = useReactFlow();
+  const { fitView, screenToFlowPosition, getIntersectingNodes, getInternalNode } = useReactFlow();
   // Dragged positions live here until the page changes (the Diagram key remounts this state).
   // An edited _sdd.json page rebuilds base: take its saved positions without remounting (the viewport stays).
   const [moved, setMoved, onNodesChange] = useNodesState(base.nodes);
@@ -376,6 +421,56 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
     if (!a || !b || a === b) return;
     const label = prompt(`Relation ${a} → ${b}, label:`, linkLabel(a, b));
     if (label !== null) edit.link([a, b, label.trim()]);
+  };
+  // Superblock pages: a node dropped onto another offers to go inside it (NEST_LABEL); a child dropped outside its
+  // superblock offers to leave it. offer: { x, y, text, accept, cancel } for the menu at the drop point.
+  const [offer, setOffer] = useState(null);
+  const snapBack = () => setMoved(base.nodes);
+  const saveMoves = (list) => edit.move(list.filter((x) => x.type === 'card' && !x.parentId)
+    .map((x) => ({ id: x.id, x: x.position.x, y: x.position.y })));
+  const dropped = (e, n, all) => {
+    const list = all?.length ? all : [n];
+    if (!superblocksOn(page) || list.length > 1) return n.parentId ? snapBack() : saveMoves(list);
+    const holds = base.nodes.some((x) => x.parentId === n.id);
+    const target = getIntersectingNodes(n).filter((x) => x.type === 'card' && x.id !== n.id && x.id !== n.parentId && x.parentId !== n.id)
+      .map((x) => (x.parentId ? base.nodes.find((p) => p.id === x.parentId) : x)).find((x) => x && x.id !== n.parentId);
+    const at = { x: e.clientX, y: e.clientY };
+    if (target && !holds) {
+      return setOffer({
+        ...at, text: `▣ Put ${n.data.ref} inside ${target.data.ref}`,
+        accept: () => edit.nest(n.data.ref, target.data.ref),
+        cancel: () => (n.parentId ? snapBack() : saveMoves(list)),
+      });
+    }
+    if (!n.parentId) return saveMoves(list);
+    const me = getInternalNode(n.id);
+    const box = getInternalNode(n.parentId);
+    const p = me?.internals.positionAbsolute;
+    const b = box?.internals.positionAbsolute;
+    const outside = p && b && (p.x > b.x + (box.measured.width ?? 0) || p.x + (me.measured.width ?? 0) < b.x
+      || p.y > b.y + (box.measured.height ?? 0) || p.y + (me.measured.height ?? 0) < b.y);
+    if (outside) {
+      const parentRef = refOf(n.parentId);
+      return setOffer({
+        ...at, text: `⬚ Take ${n.data.ref} out of ${parentRef}`,
+        accept: () => edit.unnest(n.data.ref, parentRef, p),
+        cancel: snapBack,
+      });
+    }
+    snapBack();
+  };
+  useEffect(() => {
+    if (!offer) return undefined;
+    const esc = (e) => e.key === 'Escape' && (offer.cancel(), setOffer(null));
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [offer]);
+  // ⟲ Rearrange: the layout without saved positions (dagre, a superblock as one node), saved as the page's positions.
+  const relayout = () => {
+    const fresh = layout({ ...page, positions: undefined });
+    edit.relayout(fresh.nodes.filter((n) => n.type === 'card' && !n.parentId).map((n) => ({ id: n.id, ...n.position })));
+    // After the saved file comes back and the nodes are measured again.
+    setTimeout(() => fitView({ duration: 400 }), 150);
   };
   const addAtCenter = (kind) => {
     const r = document.querySelector('.canvas').getBoundingClientRect();
@@ -401,6 +496,8 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
   const hit = (n) => !q || (n.type === 'card' && matches(doc, n, q));
   const nodes = moved.map((n) => ({
     ...n,
+    // Read-only, a superblock's children stay put: nothing would snap them back.
+    ...(!edit && n.data.inner && { draggable: false }),
     data: {
       ...n.data, focused: focus.includes(n.data.ref), faded: hidden.has(n.data.dim) || !hit(n), match: !!q && hit(n),
       ...(linkable && n.type === 'card' && {
@@ -462,13 +559,18 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
       onConnect={linkable ? connect : undefined}
       connectOnClick={false}
       connectionLineStyle={{ strokeDasharray: '6 4', strokeWidth: 2 }}
-      onNodeDragStop={edit ? (_, n, all) => edit.move((all?.length ? all : [n]).filter((x) => x.type === 'card')
-        .map((x) => ({ id: x.id, x: x.position.x, y: x.position.y }))) : undefined}
+      onNodeDragStop={edit ? dropped : undefined}
       // Deleting removes from the file: only through the panel's button, never a stray Backspace.
       deleteKeyCode={null}
       minZoom={0.1}
     >
       <Background gap={20} />
+      {offer && (
+        <div className="drop-offer" style={{ left: offer.x, top: offer.y }} role="menu">
+          <button type="button" className="focus-toggle" onClick={() => { offer.accept(); setOffer(null); }}>{offer.text}</button>
+          <button type="button" className="focus-toggle" onClick={() => { offer.cancel(); setOffer(null); }}>Cancel</button>
+        </div>
+      )}
       <Controls />
       <MiniMap pannable zoomable nodeColor={(n) => DIMENSIONS[n.data.dim]?.color ?? 'transparent'} />
       {edit && (
@@ -479,6 +581,10 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, onHover, zoomTo, que
               <option value="">+ Add…</option>
               {Object.keys(NEW_KINDS).map((k) => <option key={k} value={k} style={{ color: colorOf(`${prefixOf(k)}-x`) }}>{k}</option>)}
             </select>
+          )}
+          {page.entities && (
+            <button type="button" className="focus-toggle" onClick={relayout}
+              title="Place every node again automatically and save the positions (undoable)">⟲ Rearrange</button>
           )}
           <span className="board-hint">
             {linkFrom ? 'Click a node to link it · Esc to cancel' : 'Drag nodes to place them · → on a node to link it'}
@@ -1196,6 +1302,9 @@ function App() {
     restored: restored.current,
     error: sddError,
     move: (moves) => commit(ops.move(doc.raw, page.id, moves)),
+    relayout: (moves) => commit(ops.relayout(doc.raw, page.id, moves)),
+    nest: (child, parent) => commit(ops.nest(doc.raw, page.id, child, parent)),
+    unnest: (child, parent, pos) => commit(ops.unnest(doc.raw, page.id, child, parent, pos)),
     add: (kind, pos) => {
       const { raw, id } = ops.add(doc.raw, page.id, kind, pos);
       commit(raw, () => go(doc.id, page.id, id));
