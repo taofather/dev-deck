@@ -200,14 +200,14 @@ function Note({ id, data }) {
 // Areas: page.areas { id: { title, x, y, width, height } } (not page.groups: diagram pages lay those out, main.jsx), drawn behind the notes as React Flow parent nodes.
 // Membership is geometric: a note whose top-left corner lies inside an area is its child (parentId) and moves with
 // it, so dropping a note in or out of an area is only a move. board.json keeps every note's absolute position.
-// ponytail: no nesting, first area wins on overlap; areas are created in board.json until the trial earns a toolbar.
+// ponytail: no nesting, first area wins on overlap.
 const pageIn = (raw, pageId) => raw.pages?.find((p) => p.id === pageId) ?? {};
 const inside = (a, p) => p.x >= a.x && p.x < a.x + a.width && p.y >= a.y && p.y < a.y + a.height;
 const areaAt = (areas, p) => (p ? Object.keys(areas).find((id) => inside(areas[id], p)) : undefined);
 const setArea = (raw, pageId, id, patch) => {
   const next = structuredClone(raw);
   const page = pageIn(next, pageId);
-  page.areas = { ...page.areas, [id]: { ...page.areas[id], ...patch } };
+  page.areas = { ...page.areas, [id]: { ...page.areas?.[id], ...patch } };
   return next;
 };
 // An area moved to pos takes its member notes along (same delta).
@@ -219,11 +219,22 @@ const moveArea = (raw, pageId, id, pos) => {
   const members = Object.entries(positions).filter(([nid, p]) => areaAt(areas, p) === id);
   return ops.move(setArea(raw, pageId, id, { x: a.x + dx, y: a.y + dy }), pageId, members.map(([nid, p]) => ({ id: nid, x: p.x + dx, y: p.y + dy })));
 };
+// Deleting an area keeps its notes where they are (their positions are absolute).
+const removeArea = (raw, pageId, id) => {
+  const next = structuredClone(raw);
+  delete pageIn(next, pageId).areas[id];
+  return next;
+};
+const AREA_W = 2 * NOTE_W + 80;
+const AREA_H = 320;
 
 function Area({ data }) {
   return (
     <div className="area">
-      <div className="area-title">{data.title}</div>
+      <div className="area-title" title="Drag to move · double-click to rename" onDoubleClick={data.onRename}>
+        {data.title}
+        <button type="button" className="area-remove nodrag" title="Remove the area (its notes stay)" onClick={data.onDelete}>✕</button>
+      </div>
       <NodeResizeControl position="bottom-right" minWidth={NOTE_W + 40} minHeight={120} className="area-resize"
         onResizeEnd={(_, p) => data.onResized(p)}>◢</NodeResizeControl>
     </div>
@@ -284,7 +295,7 @@ export function Board({ file, pageId, isRef, colorOf, onRef, selected, onSelect,
       removeEventListener('pointerdown', away, true);
     };
   }, [menu]);
-  const { getNode, setCenter, getZoom } = useReactFlow();
+  const { getNode, setCenter, getZoom, screenToFlowPosition } = useReactFlow();
   // The note being dragged keeps the area it started in until the drop: React Flow reports its position relative
   // to that parent, and reparenting mid-drag would make it jump. { id, area }.
   const [held, setHeld] = useState(null);
@@ -340,6 +351,16 @@ export function Board({ file, pageId, isRef, colorOf, onRef, selected, onSelect,
     onSelect(id);
     commit(ops.put(raw, pageId, id, { title: issue.title, linear }, { x, y: 0 }));
     setCenter(x + NOTE_W / 2, 100, { zoom: getZoom(), duration: 400 });
+  };
+  // "+ Area": an empty area at the centre of the view; notes already under it join it (membership is geometric).
+  const addArea = () => {
+    const title = prompt('Area title:', 'New area')?.trim();
+    if (!title) return;
+    const r = document.querySelector('.canvas .react-flow').getBoundingClientRect();
+    const c = screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    const x = Math.round(c.x - AREA_W / 2);
+    const y = Math.round(c.y - AREA_H / 2);
+    commit(setArea(raw, pageId, crypto.randomUUID(), { title, x, y, width: AREA_W, height: AREA_H }));
   };
   // "+ Import": any Linear issue, by code or URL (…/issue/C-13262/…). Not in the sidebar's cycle list unless assigned to the viewer.
   const importIssue = () => {
@@ -409,7 +430,15 @@ export function Board({ file, pageId, isRef, colorOf, onRef, selected, onSelect,
     height: a.height,
     dragHandle: '.area-title',
     selectable: false,
-    data: { title: a.title, onResized: (p) => commit(setArea(raw, pageId, id, { width: Math.round(p.width), height: Math.round(p.height) })) },
+    data: {
+      title: a.title,
+      onResized: (p) => commit(setArea(raw, pageId, id, { width: Math.round(p.width), height: Math.round(p.height) })),
+      onRename: () => {
+        const title = prompt('Area title:', a.title)?.trim();
+        if (title) commit(setArea(raw, pageId, id, { title }));
+      },
+      onDelete: () => confirm(`Remove the area "${a.title}"? Its notes stay on the board.`) && commit(removeArea(raw, pageId, id)),
+    },
   })), ...notes.map((n) => {
     const parent = areas[parentOf(raw, n.id)] && parentOf(raw, n.id);
     return {
@@ -489,6 +518,7 @@ export function Board({ file, pageId, isRef, colorOf, onRef, selected, onSelect,
       <Panel position="top-left">
         <button className="focus-toggle" onClick={() => add()}>+ Note</button>
         <button className="focus-toggle" onClick={importIssue}>+ Import</button>
+        <button className="focus-toggle" onClick={addArea} title="A box at the centre of the view; notes inside it move with it">▭ + Area</button>
         {linkFrom && <span className="board-hint">Click a note to link it · Esc to cancel</span>}
         {error && <span className="board-error">{error}</span>}
       </Panel>
