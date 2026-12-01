@@ -1165,9 +1165,11 @@ function App() {
   }, [panelMax]);
   // Clicking a node (board note or diagram card) brings a folded panel back, even when that node is already
   // selected and the route does not change. A node's own buttons and handles (✕, +, →) leave it folded.
-  // On a _sdd.json diagram it also leaves the Agent tab for the 🔎 Node tab, and so does an edge (relation panel).
+  // On a _sdd.json diagram it also leaves the Agent tab for the 🔎 Node tab.
+  // An edge selects its relation but leaves a folded panel folded: « opens it on the 🔎 Node tab, ready to edit.
   const showPanelOnNode = (e) => {
-    if (!e.target.closest('.react-flow__node, .react-flow__edge') || e.target.closest('button, .react-flow__handle')) return;
+    if (e.target.closest('.react-flow__edge')) return panelFolded && side === 'agent' && setSide('node');
+    if (!e.target.closest('.react-flow__node') || e.target.closest('button, .react-flow__handle')) return;
     if (panelFolded) setPanelFolded(false);
     if (side === 'agent') setSide('node');
   };
