@@ -12,7 +12,7 @@ services:
       - ../..:/app/docs:z
       - /app/docs/.dev-deck
       - ../hugo.yaml:/app/hugo.yaml:z
-      - ../assets:/app/custom-assets:z
+      - ../assets:/app/docs/assets:z
       - ../database:/app/database:z
     ports:
       - "5180:5180"
