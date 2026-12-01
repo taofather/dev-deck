@@ -1488,7 +1488,11 @@ function App() {
           onRef={(id) => go(doc.id, page.id, id)} onSelect={(id) => go(doc.id, page.id, id)}
           onSaveProps={(id, props) => apiRef.current?.saveProps(id, props)}
           boards={docs.filter((d) => d !== doc && d.pages.some((p) => p.board))}
-          onMove={(to) => moveNote(note.id, to).then((m) => go(m.board, m.pageId, note.id))} />
+          // The note leaves this board: stay here, reloaded, with nothing selected.
+          onMove={(to) => moveNote(note.id, to).then(() => {
+            go(doc.id, page.id);
+            return apiRef.current?.reload();
+          })} />
       ) : doc.file && side === 'agent' ? (
         <aside className="panel">
           <SideMenu side={side} onSide={setSide} />
