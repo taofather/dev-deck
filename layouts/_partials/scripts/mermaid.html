@@ -1,0 +1,137 @@
+{{- /* Mermaid */ -}}
+
+{{- $mermaidBase := "" -}}
+{{- $useDefaultCdn := true -}}
+{{- with site.Params.mermaid.base -}}
+  {{- $mermaidBase = . -}}
+  {{- $useDefaultCdn = false -}}
+{{- end -}}
+
+{{- $mermaidJsAsset := "" -}}
+{{- with site.Params.mermaid.js -}}
+  {{- $mermaidJsAsset = . -}}
+{{- end -}}
+
+{{- /* If only js is set without base, use local asset loading */ -}}
+{{- if and $useDefaultCdn (ne $mermaidJsAsset "") -}}
+  {{- $useDefaultCdn = false -}}
+{{- end -}}
+
+{{- /* Set default CDN base if needed */ -}}
+{{- if $useDefaultCdn -}}
+  {{- $mermaidBase = "https://cdn.jsdelivr.net/npm/mermaid@latest/dist" -}}
+{{- end -}}
+
+{{- $isRemoteBase := or (strings.HasPrefix $mermaidBase "http://") (strings.HasPrefix $mermaidBase "https://") -}}
+{{- $minSuffix := cond hugo.IsProduction ".min" "" -}}
+
+{{- /* JS retrieval: get raw JS from either local asset or remote, then process */ -}}
+{{- if $isRemoteBase -}}
+  {{- $jsPath := cond (ne $mermaidJsAsset "") $mermaidJsAsset (printf "mermaid%s.js" $minSuffix) -}}
+  {{- $mermaidJsUrl := urls.JoinPath $mermaidBase $jsPath -}}
+  {{- with try (resources.GetRemote $mermaidJsUrl) -}}
+    {{- with .Err -}}
+      {{- errorf "Could not retrieve Mermaid js file from %s. Reason: %s." $mermaidJsUrl . -}}
+    {{- else with .Value -}}
+      {{- with resources.Copy (printf "js/mermaid%s.js" $minSuffix) . -}}
+        {{- $mermaidJs := . | fingerprint -}}
+        <script defer src="{{ $mermaidJs.RelPermalink }}" integrity="{{ $mermaidJs.Data.Integrity }}" crossorigin="anonymous"></script>
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if $mermaidJsAsset -}}
+  {{- with resources.Get $mermaidJsAsset -}}
+    {{- $mermaidJs := . | fingerprint -}}
+    <script defer src="{{ $mermaidJs.RelPermalink }}" integrity="{{ $mermaidJs.Data.Integrity }}" crossorigin="anonymous"></script>
+  {{- else -}}
+    {{- errorf "Mermaid js asset not found at %q" $mermaidJsAsset -}}
+  {{- end -}}
+{{- end -}}
+
+
+<script>
+  {{- /* dev-deck override of Hextra's partial: Consentio colours, readable fonts, natural size.
+       useMaxWidth false: the SVG keeps its natural size; the page shrinks it to the column, the modal shows it in full
+       (assets/custom/custom.css). Every initialize resets Mermaid's config, so the whole config goes in each call. */}}
+  const brandConfig = (dark) => {
+    const fit = { useMaxWidth: false };
+    return {
+      startOnLoad: false,
+      theme: "base",
+      fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--font-sans") || "sans-serif",
+      flowchart: fit, class: fit, state: fit, sequence: fit, er: fit, gantt: fit, journey: fit, timeline: fit, mindmap: fit,
+      themeVariables: dark
+        ? {
+            darkMode: true, fontSize: "16px", background: "#10151a",
+            primaryColor: "#184c47", primaryTextColor: "#e0edec", primaryBorderColor: "#a5ccc9",
+            secondaryColor: "#323d47", tertiaryColor: "#1b2329", lineColor: "#a5ccc9", textColor: "#e0edec",
+            noteBkgColor: "#323d47", noteTextColor: "#e0edec", clusterBkg: "#1b2329", clusterBorder: "#56616e",
+          }
+        : {
+            fontSize: "16px", background: "#ffffff",
+            primaryColor: "#e0edec", primaryTextColor: "#10151a", primaryBorderColor: "#184c47",
+            secondaryColor: "#e7fbce", tertiaryColor: "#f6f7f9", lineColor: "#56616e", textColor: "#10151a",
+            noteBkgColor: "#e7fbce", noteTextColor: "#10151a", clusterBkg: "#f6f7f9", clusterBorder: "#a5ccc9",
+          },
+    };
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    // A click on a diagram opens it at natural size in a modal; Esc or a click on the backdrop closes it.
+    const modal = document.createElement("dialog");
+    modal.className = "mermaid-modal";
+    document.body.append(modal);
+    modal.addEventListener("click", (e) => e.target === modal && modal.close());
+    document.addEventListener("click", (e) => {
+      const svg = e.target.closest("pre.mermaid[data-processed]")?.querySelector("svg");
+      if (!svg || e.target.closest("a")) return;
+      const box = document.createElement("div");
+      box.append(svg.cloneNode(true));
+      modal.replaceChildren(box);
+      modal.showModal();
+    });
+
+    // Store original mermaid code for each diagram
+    document.querySelectorAll(".mermaid").forEach((el) => {
+      el.dataset.original = el.innerHTML;
+    });
+
+    // Disable auto-start before mermaid's own load handler runs
+    mermaid.initialize({ startOnLoad: false });
+
+    // Render only visible diagrams; hidden ones render truncated
+    let queue = Promise.resolve();
+    const renderVisible = () => {
+      queue = queue.then(() => {
+        mermaid.initialize(brandConfig(document.documentElement.classList.contains("dark")));
+        const nodes = Array.from(document.querySelectorAll(".mermaid:not([data-processed])")).filter((el) => el.offsetParent !== null);
+        if (nodes.length) return mermaid.run({ nodes }).catch(console.error);
+      });
+    };
+
+    renderVisible();
+
+    // Render diagrams when revealed (e.g. tab switch, details toggle)
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting && !e.target.dataset.processed)) {
+        renderVisible();
+      }
+    });
+    document.querySelectorAll(".mermaid").forEach((el) => observer.observe(el));
+
+    // Re-render diagrams on theme change
+    let timeout;
+    new MutationObserver(() => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        document.querySelectorAll(".mermaid[data-processed]").forEach((el) => {
+          el.innerHTML = el.dataset.original;
+          el.removeAttribute("data-processed");
+        });
+        renderVisible();
+      }, 150);
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  });
+</script>

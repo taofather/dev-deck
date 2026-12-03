@@ -3,7 +3,8 @@
 // Agent sessions live in docs/_WIP/board pages, written by the bridge (note-pages.mjs, /wip/*). Only works under
 // `npm run dev`, the bridge is local.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Sessions } from './Sessions.jsx';
+import { Sessions, markdown } from './Sessions.jsx';
+import { useMermaid } from './Assertions.jsx';
 import { loadSdd, ops, saveSdd } from './SddEdit.js';
 import { ReactFlow, Background, Controls, Panel, Handle, Position, MarkerType, NodeResizeControl, useReactFlow, useConnection, useUpdateNodeInternals } from '@xyflow/react';
 
@@ -53,19 +54,38 @@ const notesOf = (raw, pageId, pages) => {
 
 // Markdown links, bare URLs and DSL refs become links; everything else stays plain text.
 const TOKEN = /\[([^\]]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s)]+)|\b([A-Z][A-Z0-9]+-[\w.-]*[\w])/g;
+// Rendered as Markdown (markdown(): raw HTML escaped, URL allowlist). A DSL ref becomes a `#ref:` link, coloured by kind
+// and opened in the diagram on click; external links open in a new tab. Code (fences, spans) is left as written, so
+// ```mermaid blocks keep their ids and render as diagrams; a click on one opens it full size (.mermaid-modal, custom.css).
+const CODE = /(```[\s\S]*?```|`[^`\n]*`)/;
 function Body({ text, isRef, colorOf, onRef }) {
-  const out = [];
-  let last = 0;
-  for (const m of text.matchAll(TOKEN)) {
-    const [all, label, href, url, ref] = m;
-    if (ref && !isRef(ref)) continue;
-    out.push(text.slice(last, m.index));
-    last = m.index + all.length;
-    if (ref) out.push(<a key={m.index} style={{ color: colorOf(ref) }} onClick={() => onRef(ref)}>{ref}</a>);
-    else out.push(<a key={m.index} href={href ?? url} target={url ? '_blank' : undefined} rel="noreferrer">{label ?? url}</a>);
-  }
-  out.push(text.slice(last));
-  return <div className="note-body">{out}</div>;
+  const ref = useRef(null);
+  const modal = useRef(null);
+  useMermaid(ref, text);
+  const md = text.split(CODE).map((part, i) => (i % 2 ? part
+    : part.replace(TOKEN, (all, label, href, url, id) => (id && isRef(id) ? `[${id}](#ref:${id})` : all)))).join('');
+  const html = markdown(md).__html
+    .replace(/<a href="#ref:([^"]+)"/g, (_, id) => `<a href="#ref:${id}" style="color:${colorOf(id)}"`)
+    .replace(/<a href="http/g, '<a target="_blank" rel="noreferrer" href="http');
+  const click = (e) => {
+    const svg = e.target.closest('.assertion-mermaid')?.querySelector('svg');
+    if (svg) {
+      const box = document.createElement('div');
+      box.append(svg.cloneNode(true));
+      modal.current.replaceChildren(box);
+      return modal.current.showModal();
+    }
+    const id = e.target.closest('a[href^="#ref:"]')?.getAttribute('href').slice(5);
+    if (!id) return;
+    e.preventDefault();
+    onRef(id);
+  };
+  return (
+    <>
+      <div ref={ref} className="note-body md" onClick={click} dangerouslySetInnerHTML={{ __html: html }} />
+      <dialog ref={modal} className="mermaid-modal" onClick={(e) => e.target === modal.current && modal.current.close()} />
+    </>
+  );
 }
 
 // Labels: the note page's tags, shown as pastel post-its. `wip` is on every board page and is left out.
