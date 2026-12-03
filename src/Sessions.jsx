@@ -164,7 +164,8 @@ export function useRunChat(key, scope, onEvent, bind) {
 }
 
 // The conversation itself: log, input and the "running" state. Shared by note sessions and diagram orchestrators.
-export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose }) {
+// name: the session's title (its /rename or AI title), its first chars shown after the id.
+export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose, name }) {
   // Opens on the latest message, and follows new output only while the reader is at the bottom: scrolled up stays put.
   const log = useRef(null);
   const pinned = useRef(true);
@@ -178,13 +179,17 @@ export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose }) {
     const el = e.currentTarget;
     pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
   };
+  // The last question stays in sight while its answer scrolls: 4 lines, clamped in CSS.
+  const asked = chat.log.findLast(([role]) => role === 'user')?.[1];
+  const title = name?.length > 32 ? `${name.slice(0, 32)}…` : name;
   return (
     <div className="session-chat">
       <div className="session-chat-head">
-        <strong>{chat.session ? `Session ${short(chat.session)}` : 'New session'}</strong>
+        <strong title={name}>{chat.session ? `Session ${short(chat.session)}${title ? ` · ${title}` : ''}` : 'New session'}</strong>
         {chat.run && <span className="muted"> · running…</span>}
         {onClose && <button className="focus-toggle" onClick={onClose}>✕</button>}
       </div>
+      {asked && <div className="session-asked" title={asked}>{asked}</div>}
       <div className="session-log" ref={log} onScroll={onScroll}>
         {chat.log.map(([role, text], i) => (role === 'agent'
           ? <div key={i} className="msg agent md" dangerouslySetInnerHTML={markdown(text)} />
@@ -281,6 +286,7 @@ export function Sessions({ note, onChanged }) {
       )}
       {chat && (
         <ChatLog chat={chat} input={input} setInput={setInput} onSend={send} onClose={() => setChat(null)}
+          name={note.sessions?.find((s) => s.id === chat.session)?.name ?? catalog?.sessions.find((s) => s.id === chat.session)?.title}
           emptyHint={`Runs in ${catalog?.root ?? 'AGENT_ROOT'} with ${catalog?.agent?.label ?? 'the agent'}. The first message starts the session.`} />
       )}
     </section>

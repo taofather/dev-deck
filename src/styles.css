@@ -237,6 +237,9 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 .reactflow-app .session-chat { border: 1px solid var(--color-neutral-200); border-radius: 6px; padding: 8px; margin: 8px 0; }
 .reactflow-app .session-chat-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .reactflow-app .session-chat-head .focus-toggle { margin-left: auto; }
+.reactflow-app .session-asked { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; padding: 4px 8px; margin-bottom: 6px;
+  border-left: 3px solid var(--color-dark-green-600); background: var(--color-dark-green-50);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 .reactflow-app .session-log { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .reactflow-app .session-log .msg { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; padding: 6px 8px; border-radius: 6px; }
 .reactflow-app .session-log .msg.user { background: var(--color-dark-green-50); align-self: flex-end; max-width: 90%; }

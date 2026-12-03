@@ -73,7 +73,7 @@ export function Orchestrator({ doc, onReload, path = '/sdd/chat', heading = 'Orc
         </ul>
       )}
       {error && <p className="board-error">{error}</p>}
-      {chat && <ChatLog chat={chat} input={input} setInput={setInput} onSend={send}
+      {chat && <ChatLog chat={chat} input={input} setInput={setInput} onSend={send} name={catalog?.sessions.find((s) => s.id === chat.session)?.title}
         emptyHint={`Runs in ${catalog?.root ?? 'AGENT_ROOT'} with ${catalog?.agent?.label ?? 'the agent'} and the sdd-convert skill.`} />}
     </section>
   );
