@@ -194,6 +194,33 @@ export const ops = {
     ...clone(raw),
     relations: (raw.relations ?? []).map((r) => (sameRel(r, rel) ? (label ? [r[0], r[1], label] : [r[0], r[1]]) : r)),
   }),
+  // Pages and sections. The page id stays, so routes and links keep working. A section is the `section` its pages
+  // share; the tree lists sections in the order their first page appears in `pages`.
+  retitle: (raw, pageId, title) => {
+    const next = clone(raw);
+    pageOf(next, pageId).title = title;
+    return next;
+  },
+  resection: (raw, from, to) => {
+    const next = clone(raw);
+    pageOf(next, null);
+    for (const p of next.pages) if (p.section === from) p.section = to;
+    return next;
+  },
+  // Into `section` (existing or new) after page `after`; after null: last of the section ('' : first of it).
+  // A new section lands at the end of the tree.
+  place: (raw, pageId, section, after = null) => {
+    const next = clone(raw);
+    const page = pageOf(next, pageId);
+    const rest = next.pages.filter((p) => p !== page);
+    const inSection = rest.filter((p) => p.section === section);
+    const anchor = after ? rest.findIndex((p) => p.id === after) + 1
+      : after === '' && inSection.length ? rest.indexOf(inSection[0])
+      : inSection.length ? rest.indexOf(inSection.at(-1)) + 1 : rest.length;
+    rest.splice(anchor, 0, { ...page, section });
+    next.pages = rest;
+    return next;
+  },
 };
 
 export const loadSdd = (file) => fetch(`${SDD_BRIDGE}?file=${encodeURIComponent(file)}`)

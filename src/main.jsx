@@ -776,6 +776,58 @@ function OpTargets({ targets, onChange }) {
   );
 }
 
+// Text that turns into an input on click: Enter or blur saves a changed, non-empty value; Esc cancels.
+function Editable({ value, onSave }) {
+  const [draft, setDraft] = useState(null);
+  if (draft === null) return <span className="editable" title="Click to rename" onClick={() => setDraft(value)}>{value}</span>;
+  const save = () => {
+    setDraft(null);
+    if (draft.trim() && draft.trim() !== value) onSave(draft.trim());
+  };
+  return (
+    <input className="editable-input" autoFocus value={draft} size={Math.max(8, draft.length)} onChange={(e) => setDraft(e.target.value)} onBlur={save}
+      onKeyDown={(e) => (e.key === 'Enter' ? save() : e.key === 'Escape' && setDraft(null))} />
+  );
+}
+
+// The open page to another section (an existing one, or a new name) and position. Saved like any edit: ↶ undoes it.
+function MovePage({ doc, page, onMove, onClose }) {
+  const sections = [...new Set(doc.pages.map((p) => p.section))];
+  const [section, setSection] = useState(page.section);
+  const [after, setAfter] = useState(null);
+  const others = doc.pages.filter((p) => p.section === section && p.id !== page.id);
+  const move = () => {
+    onMove(section.trim(), after);
+    onClose();
+  };
+  return (
+    <dialog className="move-page-modal" ref={(d) => d && !d.open && d.showModal()} onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <h3>Move “{page.title}”</h3>
+      <label>Section
+        <select value={sections.includes(section) ? section : '+'} onChange={(e) => { setSection(e.target.value === '+' ? '' : e.target.value); setAfter(null); }}>
+          {sections.map((s) => <option key={s} value={s}>{s}</option>)}
+          <option value="+">+ New section…</option>
+        </select>
+      </label>
+      {!sections.includes(section) && <label>New section <input autoFocus value={section} onChange={(e) => setSection(e.target.value)} /></label>}
+      {others.length > 0 && (
+        <label>Position
+          <select value={after ?? '\0'} onChange={(e) => setAfter(e.target.value === '\0' ? null : e.target.value)}>
+            <option value="">First</option>
+            {others.map((p) => <option key={p.id} value={p.id}>After “{p.title}”</option>)}
+            <option value={'\0'}>Last</option>
+          </select>
+        </label>
+      )}
+      <div className="note-editor-bar">
+        <button className="focus-toggle" disabled={!section.trim()} onClick={move}>Move</button>
+        <button className="focus-toggle" onClick={onClose}>Cancel</button>
+      </div>
+    </dialog>
+  );
+}
+
 // Right panel options on a _sdd.json diagram: [key, icon, label], like the sidebar's Browse / Linear.
 const SIDE_MENUS = [['node', '🔎', 'Node'], ['agent', '🤖', 'Agent']];
 const SideMenu = ({ side, onSide }) => (
@@ -1293,6 +1345,7 @@ function App() {
   // The node whose flow modal is open (FlowModal), or null.
   const [flow, setFlow] = useState(null);
   const [resume, setResume] = useState(false);
+  const [moving, setMoving] = useState(false);
   // A zoom asked from outside the canvas (a pick in the flow modal), consumed by Diagram.
   const [zoomTo, setZoomTo] = useState(null);
   // Diagram search (header input); cleared when the page changes.
@@ -1381,6 +1434,9 @@ function App() {
     unlink: (rel) => commit(ops.unlink(doc.raw, rel)),
     relabel: (rel, label) => commit(ops.relabel(doc.raw, rel, label)),
     side: (rel, end, side) => commit(ops.side(doc.raw, page.id, rel, end, side)),
+    retitle: (title) => commit(ops.retitle(doc.raw, page.id, title)),
+    resection: (from, to) => commit(ops.resection(doc.raw, from, to)),
+    place: (section, after) => commit(ops.place(doc.raw, page.id, section, after)),
   };
   // On the WIP board the route entity is either a note id or a DSL ref clicked inside a note.
   const note = page.board && boardNotes.find((n) => n.id === entity);
@@ -1476,8 +1532,20 @@ function App() {
             </span>
           )}
           {doc.file && !page.board && <button className="focus-toggle resume-button" onClick={() => setResume(true)}>📝 Make Resume</button>}
-          <div className="eyebrow">{doc.title} › {page.section}</div>
-          <h2>{page.title}</h2>
+          {edit && !page.board ? (
+            <>
+              {/* Click the section or the title to rename it (Enter saves, Esc cancels); a section rename moves all its pages. */}
+              <div className="eyebrow">{doc.title} › <Editable key={`s/${page.section}`} value={page.section} onSave={(to) => edit.resection(page.section, to)} />
+                <button className="move-page" title="Move this page to another section or position" onClick={() => setMoving(true)}>⇄ Move page</button></div>
+              <h2><Editable key={`t/${page.id}`} value={page.title} onSave={edit.retitle} /></h2>
+              {moving && <MovePage doc={doc} page={page} onMove={edit.place} onClose={() => setMoving(false)} />}
+            </>
+          ) : (
+            <>
+              <div className="eyebrow">{doc.title} › {page.section}</div>
+              <h2>{page.title}</h2>
+            </>
+          )}
         </header>
         <div className="canvas" onClickCapture={showPanelOnNode}>
           {page.board ? (

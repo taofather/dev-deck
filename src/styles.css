@@ -440,3 +440,14 @@ html.page-agent-open .page-agent-toggle { background: var(--color-neutral-100, #
 .reactflow-app .page-agent-drawer textarea { width: 100%; font: inherit; }
 .reactflow-app .page-agent-close { margin-left: auto; }
 .reactflow-app .page-agent-drawer .session-name { display: flex; align-items: baseline; gap: 6px; }
+/* Header renames and the Move page dialog (_sdd.json / _ops.json pages). */
+.reactflow-app .editable { cursor: text; border-bottom: 1px dashed transparent; }
+.reactflow-app .editable:hover { border-bottom-color: currentColor; }
+.reactflow-app .editable-input { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; padding: 0 2px; border: 1px solid var(--color-neutral-300, #ccc); border-radius: 3px; background: var(--color-neutral-50, #fff); }
+.reactflow-app .move-page { margin-left: 10px; padding: 0 6px; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; opacity: .6; }
+.reactflow-app .move-page:hover { opacity: 1; }
+.reactflow-app .move-page-modal { margin: auto; padding: 16px 20px; min-width: 320px; border: 0; border-radius: 8px; box-shadow: 0 12px 40px rgb(0 0 0 / .35); }
+.reactflow-app .move-page-modal::backdrop { background: rgb(0 0 0 / .4); }
+.reactflow-app .move-page-modal h3 { margin: 0 0 12px; font-size: 15px; }
+.reactflow-app .move-page-modal label { display: grid; gap: 4px; margin-bottom: 10px; font-size: 12px; }
+.reactflow-app .move-page-modal :is(select, input) { font: inherit; font-size: 13px; padding: 4px 6px; }
