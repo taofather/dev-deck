@@ -1381,9 +1381,10 @@ function useFold(key, initial) {
 // Grid columns: folded sides shrink to a strip; the WIP board widens the sidebar (Linear list). The panel is one width everywhere.
 // The right panel is wide on purpose: note editor and Claude chat, entity docs with column tables.
 const FOLDED_W = '36px';
-// Sidebar menu options: [key, icon, label]. History: the timeline (Sessions.jsx); Linear: the current cycle.
+// Sidebar menu options: [key, icon, label]. Pinned: docs/pinned.json; History: the timeline (Sessions.jsx); Linear: the current cycle.
 const HOVER_OPEN_MS = 1000;
-const MENUS = [['history', '✍️', 'History'], ['browse', '☰', 'Browse'], ['linear', '◷', 'Linear']];
+const PINNED = 'http://127.0.0.1:5182/pinned';
+const MENUS = [['pinned', '📌', 'Pinned'], ['history', '✍️', 'History'], ['browse', '☰', 'Browse'], ['linear', '◷', 'Linear']];
 
 // Full screen keeps the sidebar and drops the canvas: sidebar, then the panel.
 const columnsOf = ({ focus, folded, panelFolded, panelMax, wide }) => {
@@ -1391,34 +1392,52 @@ const columnsOf = ({ focus, folded, panelFolded, panelMax, wide }) => {
   return focus ? '1fr' : panelMax ? `${side} 1fr` : [side, '1fr', panelFolded ? FOLDED_W : '680px'].join(' ');
 };
 
-// The timeline as miniatures, newest first: a node's card (kind colour, title, text, diagram) when the entry points at
-// one in a diagram, else its title and URL. 💬 marks a conversation. A click goes there.
+// A timeline or pinned entry as a miniature: a node's card (kind colour, title, text, diagram) when the entry points at
+// one in a diagram, else its title and URL. 💬 marks a conversation.
+function EntryCard({ e }) {
+  const [, docId, , id] = decodeURIComponent(e.href.split('#')[1] ?? '').split('/');
+  const d = e.href.startsWith('/diagrams/') && docs.find((x) => x.id === docId);
+  const v = d && id ? d.raw?.entities?.[id] : undefined;
+  if (v === undefined) return <div className="history-url">{e.session && '💬 '}{e.title}<span className="muted">{e.href}</span></div>;
+  const text = typeof v === 'string' ? v : v?.text;
+  // A WIP board note's id says nothing of its kind: badged as the note panel does.
+  const [label, color] = d.pages.some((p) => p.board) ? ['WIP note', 'var(--color-dark-green-600)'] : [DIMENSIONS[dimOf(id)].label, colorOf(id)];
+  return (
+    <div className="history-card" style={{ borderLeftColor: color }}>
+      <div><span className="badge" style={{ background: color }}>{label}</span>{e.session && ' 💬'}</div>
+      <strong>{v?.title ?? id}</strong>
+      {text && <p>{text.length > 90 ? `${text.slice(0, 90)}…` : text}</p>}
+      <span className="muted">{d.title}</span>
+    </div>
+  );
+}
+
+// The timeline, newest first. A click goes there.
 function History({ timeline }) {
   if (!timeline.list.length) return <p className="muted">Nothing yet: nodes you open and agent conversations show here.</p>;
   return (
     <ul className="history">
-      {timeline.list.map((e, i) => {
-        const [, docId, , id] = decodeURIComponent(e.href.split('#')[1] ?? '').split('/');
-        const d = e.href.startsWith('/diagrams/') && docs.find((x) => x.id === docId);
-        const v = d && id ? d.raw?.entities?.[id] : undefined;
-        const text = typeof v === 'string' ? v : v?.text;
-        // A WIP board note's id says nothing of its kind: badged as the note panel does.
-        const [label, color] = d && d.pages.some((p) => p.board) ? ['WIP note', 'var(--color-dark-green-600)'] : [DIMENSIONS[dimOf(id)].label, colorOf(id)];
-        return (
-          <li key={keyOf(e)} className={i === timeline.at ? 'current' : ''} title={e.href} onClick={() => openEntry(e)}>
-            {v !== undefined ? (
-              <div className="history-card" style={{ borderLeftColor: color }}>
-                <div><span className="badge" style={{ background: color }}>{label}</span>{e.session && ' 💬'}</div>
-                <strong>{v?.title ?? id}</strong>
-                {text && <p>{text.length > 90 ? `${text.slice(0, 90)}…` : text}</p>}
-                <span className="muted">{d.title}</span>
-              </div>
-            ) : (
-              <div className="history-url">{e.session && '💬 '}{e.title}<span className="muted">{e.href}</span></div>
-            )}
-          </li>
-        );
-      })}
+      {timeline.list.map((e, i) => (
+        <li key={keyOf(e)} className={i === timeline.at ? 'current' : ''} title={e.href} onClick={() => openEntry(e)}>
+          <EntryCard e={e} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// docs/pinned.json through the bridge, newest pin first. A click goes there; 📌 on the panel pins or unpins.
+function Pinned({ pinned, here }) {
+  if (!pinned) return <p className="muted">Pins need the local bridge (npm run dev).</p>;
+  if (!pinned.length) return <p className="muted">Nothing pinned: 📌 on a node's panel pins it here.</p>;
+  return (
+    <ul className="history">
+      {[...pinned].reverse().map((p) => (
+        <li key={p.id} className={p.id === here ? 'current' : ''} title={`${p.id} · pinned ${new Date(p.pinned_at).toLocaleString()}`}
+          onClick={() => (location.href = p.id)}>
+          <EntryCard e={{ href: p.id, title: p.id }} />
+        </li>
+      ))}
     </ul>
   );
 }
@@ -1536,6 +1555,16 @@ function App() {
   // The timeline (Sessions.jsx): every node shown in the panel is a visit. Listed in the sidebar's History, and
   // stepped through by the agent drawer's ‹ ›.
   const timeline = useTimeline();
+  // docs/pinned.json (Pinned menu, 📌 on the panel); null without the bridge.
+  const [pinned, setPinned] = useState(null);
+  useEffect(() => {
+    fetch(PINNED).then((r) => (r.ok ? r.json() : null)).then(setPinned, () => {});
+  }, []);
+  const here = location.pathname + location.hash;
+  const isPinned = !!pinned?.some((p) => p.id === here);
+  const togglePin = () => fetch(PINNED, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: here }) })
+    .then((r) => (r.ok ? r.json() : r.text().then((t) => Promise.reject(new Error(t || `pin failed: ${r.status}`)))))
+    .then(setPinned, (e) => setSaveError(e.message));
   useEffect(() => {
     if (panelFolded || !entity || entity.includes('~')) return;
     const e = doc.raw?.entities?.[entity];
@@ -1691,7 +1720,9 @@ function App() {
 
   return (
     <div className={['layout', focus && 'focus', folded && 'folded', panelFolded && 'panel-folded', panelMax && 'panel-max'].filter(Boolean).join(' ')}
-      style={{ gridTemplateColumns: columnsOf({ focus, folded, panelFolded, panelMax, wide: menu === 'linear' || menu === 'history' }) }}>
+      style={{ gridTemplateColumns: columnsOf({ focus, folded, panelFolded, panelMax, wide: ['linear', 'history', 'pinned'].includes(menu) }) }}>
+      <button className={`fold-toggle panel-pin${isPinned ? ' on' : ''}`} title={isPinned ? 'Unpin this node' : 'Pin this node'}
+        onClick={togglePin} disabled={!pinned}>📌</button>
       <button className="fold-toggle panel-max-toggle" title="Full screen panel"
         onClick={() => {
           setPanelMax(true);
@@ -1715,6 +1746,7 @@ function App() {
           ))}
           {!folded && <button className="fold" title="Fold menu" onClick={() => setMenu('')}>‹</button>}
         </div>
+        {menu === 'pinned' && <Pinned pinned={pinned} here={here} />}
         {menu === 'history' && <History timeline={timeline} />}
         {menu === 'browse' && (
           <>

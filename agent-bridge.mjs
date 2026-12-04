@@ -41,6 +41,7 @@ const json = (res, data) => res.writeHead(200, { 'Content-Type': 'application/js
 const DOCS = resolve(import.meta.dirname, 'docs');
 // _sdd.json: spec diagrams (.agents/sdd-convert-skill.md); _ops.json: operations decks (.agents/operations-deck-skill.md).
 const DIAGRAM = /^_(sdd|ops)\.json$/;
+const PINNED = resolve(DOCS, 'pinned.json');
 const diagramPath = (file) => {
   const abs = typeof file === 'string' && resolve(import.meta.dirname, file);
   if (!abs || !abs.startsWith(DOCS + sep)) return null;
@@ -283,6 +284,25 @@ createServer((req, res) => {
         try {
           await writeFile(file, diagramJson(d));
           res.writeHead(204).end();
+        } catch (err) {
+          res.writeHead(500).end(err.message);
+        }
+      });
+    }
+  }
+
+  // docs/pinned.json: [{ id: <node path>, pinned_at: <epoch ms> }]. PUT { id } pins it, or unpins it when already there.
+  if (url.pathname === '/pinned') {
+    const read = () => readFile(PINNED, 'utf8').then((t) => (t.trim() ? JSON.parse(t) : []), (e) => (e.code === 'ENOENT' ? [] : Promise.reject(e)));
+    if (req.method === 'GET') return read().then((list) => json(res, list), (err) => res.writeHead(500).end(err.message));
+    if (req.method === 'PUT') {
+      return readBody(req, async (b) => {
+        if (typeof b?.id !== 'string' || !b.id.startsWith('/')) return res.writeHead(400).end('id must be a path');
+        try {
+          const list = await read();
+          const next = list.some((p) => p.id === b.id) ? list.filter((p) => p.id !== b.id) : [...list, { id: b.id, pinned_at: Date.now() }];
+          await writeFile(PINNED, `${JSON.stringify(next, null, 2)}\n`);
+          json(res, next);
         } catch (err) {
           res.writeHead(500).end(err.message);
         }
