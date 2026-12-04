@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, Handle, Position, MarkerType, useReactFlow, useNodesState, useConnection, useUpdateNodeInternals, Panel as FlowPanel } from '@xyflow/react';
+import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, Handle, Position, MarkerType, NodeResizeControl, useReactFlow, useNodesState, useConnection, useUpdateNodeInternals, Panel as FlowPanel } from '@xyflow/react';
 import dagre from '@dagrejs/dagre';
 import '@xyflow/react/dist/style.css';
 import '../assets/custom/custom.css';
 import './styles.css';
 
-import { docs, replaceSdd, sddDoc } from './content/index.js';
-import { ENVS, ID, NEST_LABEL, NEW_KINDS, OP_STATES, SIDES, isUml, loadSdd, nextSide, ops, prefixOf, saveSdd, statusesOf } from './SddEdit.js';
+import { docs, replaceDiagram, diagramDoc } from './content/index.js';
+import { ENVS, ID, NEST_LABEL, NEW_KINDS, OP_STATES, SIDES, isUml, loadDiagram, nextSide, ops, prefixOf, saveDiagram, statusesOf } from './diagram.js';
 
 const POSITIONS = { right: Position.Right, bottom: Position.Bottom, left: Position.Left, top: Position.Top };
-import { Board, KeyValues, Labels, NoteAside, Stickies, moveNote, noteMatches, useDark } from './Board.jsx';
+import { BRIDGE as WIP, FROM, KeyValues, Labels, NoteAside, PageBody, Stickies, Status, labelsOf, moveNote, noteMatches, notesOf, stateOf, useDark } from './Note.jsx';
 import { CycleIssues } from './Linear.jsx';
-import { Orchestrator } from './Orchestrator.jsx';
+import { Sessions } from './Sessions.jsx';
 import { EntityDocs, ResumeModal } from './Resume.jsx';
 
 // Colors follow AGENTS.md: blue frontend, red backend, purple database.
@@ -35,6 +35,7 @@ const DIMENSIONS = {
   verif: { label: 'Verification', color: '#b45309', prefixes: ['VERIF'] },
   query: { label: 'Query', color: '#475569', prefixes: ['QUERY'] },
   cmd: { label: 'Command', color: '#9f1239', prefixes: ['CMD'] },
+  note: { label: 'Note', color: '#3f7d4e', prefixes: ['NOTE'] },
   step: { label: 'Decision step', color: '#56616e', prefixes: [] },
 };
 
@@ -74,6 +75,8 @@ let relations = buildRelations();
 const HISTORY_LIMIT = 100;
 const NODE_W = 230;
 const NODE_H = 66;
+// Notes (entities with a title: WIP board notes, NOTE- nodes) are wider cards, as tall as their content.
+const NOTE_W = 320;
 // Cards with columns grow one row per column; must match .card-cols in styles.css.
 const ROW_H = 17;
 // UML entities (_sdd.json `type: "uml"`) list `properties`, drawn like `columns`.
@@ -83,6 +86,9 @@ const methodsOf = (id) => entityDocs(id).map((e) => e.methods).find(Boolean);
 const iconOf = (id) => entityDocs(id).find((e) => e.icon)?.icon ?? DIMENSIONS[dimOf(id)].icon;
 // Key-value properties of any node: an entity's `props`, [[key, value], …], drawn as rows inside its card.
 const propsOf = (id) => entityDocs(id).map((e) => e.props).find((p) => p?.length);
+// A note's title and Linear ticket (WIP board notes, NOTE- nodes).
+const titleOf = (id) => entityDocs(id).find((e) => e.title !== undefined)?.title;
+const linearOf = (id) => entityDocs(id).find((e) => e.linear)?.linear;
 // Labels (post-its, like WIP board notes): an entity's `tags` in any doc, merged.
 const tagsOf = (id) => [...new Set(entityDocs(id).flatMap((e) => e.tags ?? []))];
 // Status LED from an entity's `status` property (TASK, ACC…; sdd-convert-skill.md), like `tags`. First match wins:
@@ -113,7 +119,6 @@ const heightOf = (n) => (n.columns || n.methods ? 42 + ((n.columns?.length ?? 0)
 
 // Normalize all page styles to the same node/edge shape.
 function pageGraph(page) {
-  if (page.board) return { nodes: [], edges: [] };
   if (page.sequence) {
     const refs = new Set([...page.sequence.matchAll(/"([^"]+)"/g)].map((m) => m[1]).filter(isRef));
     return { nodes: [...refs].map((id) => ({ id, label: id, ref: id })), edges: [] };
@@ -136,6 +141,12 @@ const SB_PAD = 12;
 const SB_GAP = 8;
 const SB_W = NODE_W + 2 * SB_PAD;
 const superblocksOn = (page) => !!page.entities && page.superblocks !== false;
+// The sides an arrow's ends sit on (rel "A~B"): saved ones (page.sides, rotated in the relation panel), else the
+// page's flow: right → left on LR pages and for board links, bottom → top otherwise (board parent arrows too).
+const sidesOf = (page, rel, label) => {
+  const across = page.direction === 'LR' || (page.board && label !== FROM);
+  return { from: page.sides?.[rel]?.from ?? (across ? 'right' : 'bottom'), to: page.sides?.[rel]?.to ?? (across ? 'left' : 'top') };
+};
 const superblocksOf = (page, nodes) => {
   if (!superblocksOn(page)) return new Map();
   const byRef = new Map(nodes.map((n) => [n.ref, n]));
@@ -150,7 +161,8 @@ const superblocksOf = (page, nodes) => {
 
 function layout(page) {
   const { edges: allEdges } = pageGraph(page);
-  const cards = pageGraph(page).nodes.map((n) => ({ ...n, columns: colsOf(n.ref), uml: umlOf(n.ref), methods: methodsOf(n.ref), icon: n.icon ?? iconOf(n.ref), tags: tagsOf(n.ref), props: propsOf(n.ref), status: statusOf(n.ref), env: envOf(n.ref) }));
+  const cards = pageGraph(page).nodes.map((n) => ({ ...n, columns: colsOf(n.ref), uml: umlOf(n.ref), methods: methodsOf(n.ref), icon: n.icon ?? iconOf(n.ref), tags: tagsOf(n.ref), props: propsOf(n.ref), status: statusOf(n.ref), env: envOf(n.ref), title: titleOf(n.ref), linear: linearOf(n.ref) }));
+  const widthOf = (n) => (n.title !== undefined ? NOTE_W : NODE_W);
   const parentOf = superblocksOf(page, cards);
   const childrenOf = new Map();
   parentOf.forEach((p, c) => childrenOf.set(p, [...(childrenOf.get(p) ?? []), cards.find((n) => n.id === c)]));
@@ -177,7 +189,7 @@ function layout(page) {
   const g = new dagre.graphlib.Graph({ multigraph: true, compound: groups.length > 0 })
     .setGraph({ rankdir: page.direction ?? 'TB', nodesep: 30, ranksep: 60 });
   g.setDefaultEdgeLabel(() => ({}));
-  nodes.forEach((n) => g.setNode(n.id, { width: sbHeight.has(n.id) ? SB_W : NODE_W, height: sbHeight.get(n.id) ?? heightOf(n) }));
+  nodes.forEach((n) => g.setNode(n.id, { width: sbHeight.has(n.id) ? SB_W : widthOf(n), height: sbHeight.get(n.id) ?? heightOf(n) }));
   groups.forEach((gr) => g.setNode(gr.id, {}));
   groups.forEach((gr) => gr.members.filter((m) => g.hasNode(m)).forEach((m) => g.setParent(m, gr.id)));
   edges.forEach(([a, b], i) => outer(a) !== outer(b) && g.setEdge(outer(a), outer(b), {}, `e${i}`));
@@ -213,8 +225,9 @@ function layout(page) {
       return {
         id: n.id,
         type: 'card',
-        width: sb ? SB_W : NODE_W,
-        height: sbHeight.get(n.id) ?? heightOf(n),
+        width: sb ? SB_W : widthOf(n),
+        // A note grows with its title and properties: React Flow measures it.
+        ...((sb || n.title === undefined) && { height: sbHeight.get(n.id) ?? heightOf(n) }),
         ...placed(n.id),
         data: { ...n, dim: dimOf(n.ref), horizontal, ...(sb && { superblock: true }) },
       };
@@ -227,22 +240,25 @@ function layout(page) {
       position: { x: SB_PAD, y: innerY.get(n.id) },
       data: { ...n, dim: dimOf(n.ref), horizontal, inner: true },
     }))],
-    // page.edgeType: 'step' (square), 'smoothstep' (rounded corners), 'straight' or 'default' (bezier).
+    // page.edgeType: 'step' (square), 'smoothstep' (rounded corners), 'straight' or 'default' (bezier); boards round.
     // An edge between two refs is a relation: clicking it opens #/doc/page/<from>~<to>.
-    // page.sides["A~B"]: arrow ends moved off the default sides (rotated in the relation panel; Card's side handles).
-    edges: edges.map(([a, b, label, dashed], i) => ({
+    // Its ends sit on Card's side handles (sidesOf); a board's parent arrow (FROM) shows no label.
+    edges: edges.map(([a, b, label, dashed], i) => {
+      const rel = relOf(a, b);
+      const sides = rel && sidesOf(page, rel, label);
+      return {
       id: `e${i}`,
-      data: { rel: relOf(a, b) },
-      ...(page.sides?.[relOf(a, b)]?.from && { sourceHandle: `s-${page.sides[relOf(a, b)].from}` }),
-      ...(page.sides?.[relOf(a, b)]?.to && { targetHandle: `t-${page.sides[relOf(a, b)].to}` }),
-      type: page.edgeType ?? 'step',
+      data: { rel },
+      ...(sides && { sourceHandle: `s-${sides.from}`, targetHandle: `t-${sides.to}` }),
+      type: page.edgeType ?? (page.board ? 'smoothstep' : 'step'),
       source: a,
       target: b,
-      label,
+      label: label === FROM ? undefined : label,
       animated: !!dashed,
       markerEnd: { type: MarkerType.ArrowClosed },
       labelStyle: { fontFamily: 'ui-monospace, monospace', fontSize: 10 },
-    })),
+    };
+    }),
   };
 }
 
@@ -266,11 +282,56 @@ function Card({ id, data, selected }) {
   // re-measured, or edges lose their ends.
   const dragging = useConnection((c) => c.inProgress && c.fromNode.id !== id);
   const updateNodeInternals = useUpdateNodeInternals();
+  // Toggles only: on mount React Flow measures the node itself, and an early call makes the first fitView frame
+  // unmeasured nodes (notes have no fixed height: zoomed in on one).
+  const toggles = useRef(dragging);
   useEffect(() => {
+    if (toggles.current === dragging) return;
+    toggles.current = dragging;
     if (data.editable) updateNodeInternals(id);
   }, [dragging, data.editable, id, updateNodeInternals]);
+  const linking = [(dragging || data.linkTarget) && 'droppable', data.linkSource && 'linking'];
+  const sides = (cls) => [
+    ...SIDES.map((s) => <Handle key={`s-${s}`} id={`s-${s}`} type="source" position={POSITIONS[s]} className={cls} isConnectable={false} />),
+    ...SIDES.map((s) => <Handle key={`t-${s}`} id={`t-${s}`} type="target" position={POSITIONS[s]} className={cls} isConnectable={false} />),
+  ];
+  const link = (cls) => data.editable && (
+    <Handle id="link" type="source" position={Position.Right} className={cls} isConnectableEnd={false}
+      title="Drag onto another node, or click and then click it"
+      onClick={(e) => {
+        e.stopPropagation();
+        data.onStartLink();
+      }}>→</Handle>
+  );
+  // A note (an entity with a title): title bar, Linear status, properties; + adds a child note, ✕ deletes it.
+  if (data.title !== undefined) {
+    return (
+      <div className={['note', data.match && 'match', data.faded && 'faded', ...linking].filter(Boolean).join(' ')}
+        style={data.state && { borderTopColor: data.state.color }}>
+        <Stickies labels={data.tags ?? []} />
+        {sides('note-side')}
+        {data.editable && dragging && <Handle id="drop" type="target" position={Position.Left} className="note-drop" isConnectableStart={false} />}
+        <div className="note-title">
+          <span className="note-title-text">{data.title}</span>
+          {data.sessions?.length > 0 && <span className="note-sessions" title="Agent sessions">🤖 {data.sessions.length}</span>}
+          {data.page && <span className="note-page" title="Has a page (link in the aside)">📄</span>}
+          {data.editable && <button className="nodrag" title="Delete note" onClick={() => confirm(`Delete "${data.title}"?`) && data.onDelete()}>✕</button>}
+        </div>
+        {data.linear && <Status linear={data.linear} state={data.state} />}
+        {data.props?.length > 0 && (
+          <table className="card-cols card-props">
+            <tbody>
+              {data.props.map(([k, v], i) => <tr key={i} title={`${k}: ${v}`}><td>{k}</td><td>{v}</td></tr>)}
+            </tbody>
+          </table>
+        )}
+        {data.editable && <button className="note-add nodrag" title="Add related note" onClick={data.onAddChild}>+</button>}
+        {link('note-link')}
+      </div>
+    );
+  }
   const cls = ['card', data.kind, data.uml && 'uml', data.superblock && 'superblock', data.inner && 'inner', data.focused && 'focused', data.faded && 'faded', data.match && 'match', selected && 'selected',
-    (dragging || data.linkTarget) && 'droppable', data.linkSource && 'linking'];
+    ...linking];
   return (
     <div className={cls.filter(Boolean).join(' ')} style={data.uml ? { borderColor: color } : { borderLeftColor: color }}>
       <Stickies labels={data.tags ?? []} />
@@ -318,17 +379,9 @@ function Card({ id, data, selected }) {
         </table>
       )}
       <Handle type="source" position={data.horizontal ? Position.Right : Position.Bottom} />
-      {/* Hidden ends for rotated arrows (page.sides); after the defaults, which edges without a handle id take. */}
-      {SIDES.map((s) => <Handle key={`s-${s}`} id={`s-${s}`} type="source" position={POSITIONS[s]} className="side-handle" isConnectable={false} />)}
-      {SIDES.map((s) => <Handle key={`t-${s}`} id={`t-${s}`} type="target" position={POSITIONS[s]} className="side-handle" isConnectable={false} />)}
-      {data.editable && (
-        <Handle id="link" type="source" position={Position.Right} className="card-link" isConnectableEnd={false}
-          title="Drag onto another node, or click and then click it"
-          onClick={(e) => {
-            e.stopPropagation();
-            data.onStartLink();
-          }}>→</Handle>
-      )}
+      {/* Hidden ends for relation arrows (sidesOf); after the defaults, which edges without a handle id take. */}
+      {sides('side-handle')}
+      {link('card-link')}
     </div>
   );
 }
@@ -337,7 +390,27 @@ const Lane = ({ data }) => (
     <div className={data.ref ? 'lane-label ref' : 'lane-label'} title={data.ref}><Icon icon={data.icon} />{data.label}</div>
   </div>
 );
-const nodeTypes = { card: Card, lane: Lane };
+// Areas: page.areas { id: { title, x, y, width, height } }, boxes drawn behind the cards. Membership is geometric:
+// the cards whose top-left corner lies inside move with the area (Diagram), so dropping a card in or out is a move.
+// ponytail: no nesting, the first area wins on overlap.
+const AREA_W = 2 * NOTE_W + 80;
+const AREA_H = 320;
+const inside = (a, p) => p.x >= a.x && p.x < a.x + a.width && p.y >= a.y && p.y < a.y + a.height;
+function Area({ data }) {
+  return (
+    <div className="area">
+      <div className="area-title" title="Drag to move · double-click to rename" onDoubleClick={data.onRename}>
+        {data.title}
+        {data.editable && <button type="button" className="area-remove nodrag" title="Remove the area (its cards stay)" onClick={data.onDelete}>✕</button>}
+      </div>
+      {data.editable && (
+        <NodeResizeControl position="bottom-right" minWidth={NODE_W + 40} minHeight={120} className="area-resize"
+          onResizeEnd={(_, p) => data.onResized(p)}>◢</NodeResizeControl>
+      )}
+    </div>
+  );
+}
+const nodeTypes = { card: Card, lane: Lane, area: Area };
 
 const parseHash = () => {
   const [, docId, pageId, entity] = decodeURIComponent(location.hash).split('/');
@@ -402,7 +475,7 @@ function BoardHits({ query, go }) {
     const boards = docs.filter((d) => d.file && d.pages.some((p) => p.board));
     const t = setTimeout(() => Promise.all([
       fetch('http://127.0.0.1:5182/wip/pages').then((r) => r.json()).then((b) => b.pages),
-      ...boards.map((d) => loadSdd(d.file)),
+      ...boards.map((d) => loadDiagram(d.file)),
     ]).then(([pages, ...raws]) => setHits(boards.flatMap((d, i) => Object.entries(raws[i].entities ?? {})
       .filter(([id, e]) => noteMatches(id, e, pages[id], q))
       .map(([id, e]) => ({ doc: d, id, title: typeof e === 'string' ? e : e.title })))))
@@ -421,8 +494,19 @@ function BoardHits({ query, go }) {
   );
 }
 
-function Diagram({ doc, page, entity, hidden, edit, onPick, zoomTo, query = '' }) {
-  const base = useMemo(() => layout(page), [page]);
+// pages: note id → its page data (body, page, sessions, tags; /wip/pages). issues: the Linear cycle, for live note
+// status. apiRef: App's handle on addIssue (the Linear sidebar's +).
+function Diagram({ doc, page, entity, hidden, edit, onPick, zoomTo, query = '', pages = {}, issues, apiRef }) {
+  const areas = page.areas ?? {};
+  // Areas first: drawn behind the cards. Their handlers are added per render (nodes, below).
+  const base = useMemo(() => {
+    const l = layout(page);
+    const boxes = Object.entries(page.areas ?? {}).map(([id, a]) => ({
+      id, type: 'area', position: { x: a.x, y: a.y }, width: a.width, height: a.height,
+      dragHandle: '.area-title', selectable: false, data: { title: a.title },
+    }));
+    return { ...l, nodes: [...boxes, ...l.nodes] };
+  }, [page]);
   const tooltip = useNodeTooltip();
   const dark = useDark();
   const { fitView, screenToFlowPosition, getIntersectingNodes, getInternalNode } = useReactFlow();
@@ -434,7 +518,8 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, zoomTo, query = '' }
   const connect = ({ source, target }) => {
     const [a, b] = [refOf(source), refOf(target)];
     if (!a || !b || a === b) return;
-    const label = prompt(`Relation ${a} → ${b}, label:`, linkLabel(a, b));
+    // Board links carry no label, as they always did.
+    const label = page.board ? '' : prompt(`Relation ${a} → ${b}, label:`, linkLabel(a, b));
     if (label !== null) edit.link([a, b, label.trim()]);
   };
   // Superblock pages: a node dropped onto another offers to go inside it (NEST_LABEL); a child dropped outside its
@@ -443,7 +528,30 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, zoomTo, query = '' }
   const snapBack = () => setMoved(base.nodes);
   const saveMoves = (list) => edit.move(list.filter((x) => x.type === 'card' && !x.parentId)
     .map((x) => ({ id: x.id, x: x.position.x, y: x.position.y })));
+  // An area dragged takes the cards inside it at the start (top-left corner), on screen while dragging and saved on drop.
+  const carried = useRef(null);
+  const dragStart = (_, n) => {
+    if (n.type !== 'area') return;
+    const members = moved.filter((x) => x.type === 'card' && !x.parentId && inside(areas[n.id], x.position))
+      .map((x) => ({ id: x.id, x: x.position.x, y: x.position.y }));
+    carried.current = { id: n.id, from: { ...n.position }, members };
+  };
+  const shifted = (n) => {
+    const { from, members } = carried.current;
+    const [dx, dy] = [n.position.x - from.x, n.position.y - from.y];
+    return members.map((m) => ({ id: m.id, x: m.x + dx, y: m.y + dy }));
+  };
+  const drag = (_, n) => {
+    if (carried.current?.id !== n.id) return;
+    const at = Object.fromEntries(shifted(n).map((m) => [m.id, m]));
+    setMoved((ms) => ms.map((x) => (at[x.id] ? { ...x, position: { x: at[x.id].x, y: at[x.id].y } } : x)));
+  };
   const dropped = (e, n, all) => {
+    if (n.type === 'area') {
+      const moves = carried.current?.id === n.id ? shifted(n) : [];
+      carried.current = null;
+      return edit.areaMove(n.id, n.position, moves);
+    }
     const list = all?.length ? all : [n];
     if (!superblocksOn(page) || list.length > 1) return n.parentId ? snapBack() : saveMoves(list);
     const holds = base.nodes.some((x) => x.parentId === n.id);
@@ -487,11 +595,52 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, zoomTo, query = '' }
     // After the saved file comes back and the nodes are measured again.
     setTimeout(() => fitView({ duration: 400 }), 150);
   };
-  const addAtCenter = (kind) => {
+  const center = () => {
     const r = document.querySelector('.canvas').getBoundingClientRect();
-    const p = screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    edit.add(kind, { x: p.x - NODE_W / 2, y: p.y - NODE_H / 2 });
+    return screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
+  const addAtCenter = (kind) => {
+    const p = center();
+    const w = kind === 'NOTE' ? NOTE_W : NODE_W;
+    edit.add(kind, { x: p.x - w / 2, y: p.y - NODE_H / 2 });
+  };
+  // ▭ Area: an empty box at the centre of the view; cards already under it join it.
+  const addArea = () => {
+    const title = prompt('Area title:', 'New area')?.trim();
+    if (!title) return;
+    const p = center();
+    edit.area(crypto.randomUUID(), { title, x: Math.round(p.x - AREA_W / 2), y: Math.round(p.y - AREA_H / 2), width: AREA_W, height: AREA_H });
+  };
+  // + on a note: a child note under it (a FROM relation), right of the children already there.
+  const addChild = (n) => {
+    const kids = relations.filter(([a, , l]) => a === n.data.ref && l === FROM).length;
+    const h = getInternalNode(n.id)?.measured?.height ?? 120;
+    edit.addChild(n.data.ref, { x: n.position.x + kids * (NOTE_W + 40), y: n.position.y + h + 60 });
+  };
+  // A Linear issue gets one note per file, NOTE-<code>: adding it again selects the existing one.
+  const show = (id) => requestAnimationFrame(() => fitView({ nodes: [{ id }], maxZoom: 1.2, duration: 400 }));
+  const addIssue = (issue) => {
+    const [found] = Object.entries(doc.raw?.entities ?? {}).find(([, e]) => e?.linear?.id === issue.identifier) ?? [];
+    const id = found ?? `NOTE-${issue.identifier}`;
+    if (!found && edit.raw.entities?.[id] === undefined) {
+      const p = center();
+      const linear = { id: issue.identifier, url: issue.url, state: { name: issue.state.name, color: issue.state.color } };
+      edit.put(id, { title: issue.title, linear }, { x: p.x - NOTE_W / 2, y: p.y - NODE_H / 2 });
+    } else go(doc.id, page.id, id);
+    show(id);
+  };
+  // + Import: any Linear issue, by code or URL (…/issue/C-13262/…), assigned to anyone.
+  const importIssue = () => {
+    const code = prompt('Linear ticket (code or URL):')?.match(/[A-Za-z]+-\d+/)?.[0];
+    if (!code) return;
+    fetch(`http://127.0.0.1:5182/linear/issue?id=${encodeURIComponent(code.toUpperCase())}`)
+      .then(async (r) => (r.ok ? r.json() : Promise.reject(new Error(`${code}: ${await r.text()}`))))
+      .then(addIssue)
+      .catch((e) => alert(e.message));
+  };
+  useEffect(() => {
+    if (apiRef) apiRef.current = edit && page.entities ? { addIssue } : null;
+  });
   // Click-to-link, as on the WIP board: the card whose → was clicked; the next card clicked is the target.
   const linkable = !!edit && !!page.entities;
   const [linkFrom, setLinkFrom] = useState(null);
@@ -508,19 +657,45 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, zoomTo, query = '' }
   const shown = (onPick && picked) || entity;
   const focus = shown?.split('~') ?? [];
   const q = query.trim().toLowerCase();
-  const hit = (n) => !q || (n.type === 'card' && matches(doc, n, q));
-  const nodes = moved.map((n) => ({
-    ...n,
-    // Read-only, a superblock's children stay put: nothing would snap them back.
-    ...(!edit && n.data.inner && { draggable: false }),
-    data: {
-      ...n.data, focused: focus.includes(n.data.ref), faded: hidden.has(n.data.dim) || !hit(n), match: !!q && hit(n),
-      ...(linkable && n.type === 'card' && {
-        editable: true, linkSource: linkFrom === n.id, linkTarget: !!linkFrom && linkFrom !== n.id,
-        onStartLink: () => setLinkFrom((f) => (f === n.id ? null : n.id)),
-      }),
-    },
-  }));
+  const hit = (n) => !q || (n.type === 'card' && (matches(doc, n, q) || noteMatches(n.data.ref, doc.raw?.entities?.[n.data.ref], pages[n.data.ref], q)));
+  const nodes = moved.map((n) => {
+    if (n.type === 'area') {
+      const a = areas[n.id];
+      return {
+        ...n,
+        draggable: !!edit,
+        data: {
+          ...n.data, editable: !!edit,
+          onResized: (r) => edit.area(n.id, { width: Math.round(r.width), height: Math.round(r.height) }),
+          onRename: () => {
+            const title = edit && prompt('Area title:', a.title)?.trim();
+            if (title) edit.area(n.id, { title });
+          },
+          onDelete: () => confirm(`Remove the area "${a.title}"? Its cards stay.`) && edit.area(n.id, null),
+        },
+      };
+    }
+    const note = pages[n.data.ref];
+    const titled = n.data.title !== undefined;
+    return {
+      ...n,
+      // Read-only, a superblock's children stay put: nothing would snap them back.
+      ...(!edit && n.data.inner && { draggable: false }),
+      // A note drags by its title bar, so its buttons and text stay clickable.
+      ...(titled && { dragHandle: '.note-title', selected: focus.includes(n.data.ref) }),
+      data: {
+        ...n.data, focused: focus.includes(n.data.ref), faded: hidden.has(n.data.dim) || !hit(n), match: !!q && hit(n),
+        // Its page: labels, agent sessions, page link. Its Linear status, live when the sidebar has the issue.
+        ...(note && { tags: [...new Set([...(n.data.tags ?? []), ...labelsOf(note)])], sessions: note.sessions, page: note.page }),
+        ...(n.data.linear && { state: stateOf(n.data, issues) }),
+        ...(linkable && n.type === 'card' && {
+          editable: true, linkSource: linkFrom === n.id, linkTarget: !!linkFrom && linkFrom !== n.id,
+          onStartLink: () => setLinkFrom((f) => (f === n.id ? null : n.id)),
+          onDelete: () => edit.remove(n.data.ref), onAddChild: () => addChild(n),
+        }),
+      },
+    };
+  });
   const edges = base.edges.map((e) => (shown && e.data.rel === shown ? { ...e, className: 'focused' } : e));
 
   // Zooms to the selection when it changes, not when the page data does: an edited _sdd.json rebuilds base on every
@@ -574,6 +749,8 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, zoomTo, query = '' }
       onConnect={linkable ? connect : undefined}
       connectOnClick={false}
       connectionLineStyle={{ strokeDasharray: '6 4', strokeWidth: 2 }}
+      onNodeDragStart={edit ? dragStart : undefined}
+      onNodeDrag={edit ? drag : undefined}
       onNodeDragStop={edit ? dropped : undefined}
       // Deleting removes from the file: only through the panel's button, never a stray Backspace.
       deleteKeyCode={null}
@@ -592,15 +769,17 @@ function Diagram({ doc, page, entity, hidden, edit, onPick, zoomTo, query = '' }
       {edit && (
         <FlowPanel position="top-left">
           {page.entities && (
-            <select className="focus-toggle add-kind" value="" title="Add an entity at the centre of the view"
-              onChange={(e) => e.target.value && addAtCenter(e.target.value)}>
-              <option value="">+ Add…</option>
-              {Object.keys(NEW_KINDS).map((k) => <option key={k} value={k} style={{ color: colorOf(`${prefixOf(k)}-x`) }}>{k}</option>)}
-            </select>
-          )}
-          {page.entities && (
-            <button type="button" className="focus-toggle" onClick={relayout}
-              title="Place every node again automatically and save the positions (undoable)">⟲ Rearrange</button>
+            <>
+              <select className="focus-toggle add-kind" value="" title="Add an entity at the centre of the view"
+                onChange={(e) => e.target.value && addAtCenter(e.target.value)}>
+                <option value="">+ Add…</option>
+                {Object.keys(NEW_KINDS).map((k) => <option key={k} value={k} style={{ color: colorOf(`${prefixOf(k)}-x`) }}>{k}</option>)}
+              </select>
+              <button type="button" className="focus-toggle" onClick={importIssue} title="A note for a Linear issue, by code or URL">+ Import</button>
+              <button type="button" className="focus-toggle" onClick={addArea} title="A box at the centre of the view; the cards inside it move with it">▭ Area</button>
+              <button type="button" className="focus-toggle" onClick={relayout}
+                title="Place every node again automatically and save the positions (undoable)">⟲ Rearrange</button>
+            </>
           )}
           <span className="board-hint">
             {linkFrom ? 'Click a node to link it · Esc to cancel' : 'Drag nodes to place them · → on a node to link it'}
@@ -713,14 +892,14 @@ function EntityEditor({ id, edit }) {
   const save = () => !problem && edit.save(id, nextId, { text: draft.text.trim(), why: draft.why.trim(), ...(uml && { properties, methods }) });
   const keys = (e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && save();
   return (
-    <section className="sdd-editor" onKeyDown={keys}>
+    <section className="diagram-editor" onKeyDown={keys}>
       {/* Labels and status save at once, like board labels; id, text and why save with the button. */}
       <Labels labels={typeof entry === 'object' ? entry?.tags ?? [] : []} onSave={(tags) => edit.field(id, 'tags', tags)} />
       <label>Id <input value={draft.id} onChange={set('id')} /></label>
       {/* Saved on blur. Empty: the kind comes from the id prefix. A kind in a doc's `kinds` sets colour and icon. */}
       <label>Kind <input key={id} defaultValue={typeof entry === 'object' ? entry?.kind ?? '' : ''} placeholder={`${kind} (from the id)`}
-        list="sdd-kinds" onBlur={(e) => e.target.value.trim() !== (entry?.kind ?? '') && edit.field(id, 'kind', e.target.value.trim())} /></label>
-      <datalist id="sdd-kinds">{Object.keys(DIMENSIONS).filter((d) => d.startsWith('kind:')).map((d) => <option key={d} value={d.slice(5)} />)}</datalist>
+        list="diagram-kinds" onBlur={(e) => e.target.value.trim() !== (entry?.kind ?? '') && edit.field(id, 'kind', e.target.value.trim())} /></label>
+      <datalist id="diagram-kinds">{Object.keys(DIMENSIONS).filter((d) => d.startsWith('kind:')).map((d) => <option key={d} value={d.slice(5)} />)}</datalist>
       <label>Text <textarea rows={4} value={draft.text} onChange={set('text')} /></label>
       {needsWhy && <label>Why <textarea rows={3} value={draft.why} onChange={set('why')} /></label>}
       {uml && <label>Properties <span className="muted">one per line, name: type</span><textarea rows={Math.max(4, properties.length + 1)} value={props} onChange={(e) => setProps(e.target.value)} /></label>}
@@ -733,13 +912,13 @@ function EntityEditor({ id, edit }) {
         {/* A plain UML box has no status; one on a status kind (a COD's script) keeps its selector. */}
         {/* A QUERY is a read-only command: no status, no env (its <env> placeholder serves every env). */}
         {!isOp && kind !== 'QUERY' && (!uml || raw !== undefined) && (
-          <select className="sdd-status" aria-label="Status" value={status} onChange={(e) => edit.field(id, 'status', e.target.value)}>
+          <select className="diagram-status" aria-label="Status" value={status} onChange={(e) => edit.field(id, 'status', e.target.value)}>
             <option value="">— no status</option>
             {[...new Set([...statusesOf(kind), status].filter(Boolean))].map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
         {!isOp && !uml && kind !== 'COD' && kind !== 'QUERY' && (
-          <select className="sdd-status" aria-label="Environment" value={env} onChange={(e) => edit.field(id, 'env', e.target.value)}>
+          <select className="diagram-status" aria-label="Environment" value={env} onChange={(e) => edit.field(id, 'env', e.target.value)}>
             <option value="">— no env</option>
             {[...new Set([...ENVS, env].filter(Boolean))].map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
@@ -765,7 +944,7 @@ function OpTargets({ targets, onChange }) {
           <input type="checkbox" checked={!!byEnv[env]} onChange={(e) => set(env, e.target.checked ? { env, state: 'pending' } : null)} />
           <span>{env}</span>
           {byEnv[env] && (
-            <select className="sdd-status" aria-label={`${env} state`} value={byEnv[env].state}
+            <select className="diagram-status" aria-label={`${env} state`} value={byEnv[env].state}
               onChange={(e) => set(env, { env, state: e.target.value })}>
               {[...new Set([...OP_STATES, byEnv[env].state])].map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -828,26 +1007,16 @@ function MovePage({ doc, page, onMove, onClose }) {
   );
 }
 
-// Right panel options on a _sdd.json diagram: [key, icon, label], like the sidebar's Browse / Linear.
-const SIDE_MENUS = [['node', '🔎', 'Node'], ['agent', '🤖', 'Agent']];
-const SideMenu = ({ side, onSide }) => (
-  <div className="menu panel-menu">
-    {SIDE_MENUS.map(([m, icon, label]) => (
-      <button key={m} className={side === m ? 'on' : ''} onClick={() => onSide(m)}>{icon} {label}</button>
-    ))}
-  </div>
-);
-
-function RelationPanel({ doc, page, rel, edit, menu }) {
+function RelationPanel({ doc, page, rel, edit }) {
   const [a, b] = rel.split('~');
   const between = ([x, y]) => (x === a && y === b) || (x === b && y === a);
   const own = edit ? (edit.raw.relations ?? []).filter(between) : [];
   const labels = [...new Map([...refEdges(page), ...relations].filter(between).map((r) => [r.join('|'), r])).values()];
   const pages = docs.flatMap((d) => d.pages.filter((p) => refEdges(p).some(([x, y]) => x === a && y === b)).map((p) => ({ doc: d, page: p })));
   // The arrow's ends on this page: saved sides, else the card's default handles for the page direction.
-  const drawn = edit && refEdges(page).some(([x, y]) => x === a && y === b);
-  const lr = page.direction === 'LR';
-  const sides = { from: page.sides?.[rel]?.from ?? (lr ? 'right' : 'bottom'), to: page.sides?.[rel]?.to ?? (lr ? 'left' : 'top') };
+  const drawnAs = refEdges(page).find(([x, y]) => x === a && y === b);
+  const drawn = edit && drawnAs;
+  const sides = sidesOf(page, rel, drawnAs?.[2]);
   const end = (id) => (
     <section key={id}>
       <h3><a onClick={() => openEntity(doc, page, id)} style={{ color: DIMENSIONS[dimOf(id)].color }}>{id}</a></h3>
@@ -856,7 +1025,6 @@ function RelationPanel({ doc, page, rel, edit, menu }) {
   );
   return (
     <aside className="panel">
-      {menu}
       <div className="badge" style={{ background: 'var(--color-neutral-500)' }}>Relation</div>
       <h2>{a} → {b}</h2>
       <ul>
@@ -1118,9 +1286,18 @@ function FlowModal({ doc, id, hidden, onPick, onClose }) {
   );
 }
 
-function Panel({ doc, page, entity, edit, menu, onFlow }) {
-  if (!entity) return <aside className="panel muted">{menu}Click a node to read its doc and jump to the other dimensions it lives in.</aside>;
-  if (entity.includes('~')) return <RelationPanel doc={doc} page={page} rel={entity} edit={edit} menu={menu} />;
+// node: the node's page (note-pages.mjs) { body, page, sessions }; api: noteApi of App (saveBody, reload).
+function Panel({ doc, page, entity, edit, onFlow, node, api }) {
+  const former = doc.raw?.orchestrator;
+  if (!entity) {
+    return (
+      <aside className="panel muted">
+        Click a node to read its doc and jump to the other dimensions it lives in. Each node has its own page and agent sessions.
+        {former && <p>This diagram's former orchestrator session <code>{former.id.slice(0, 8)}</code> is kept as history: attach it to a node from its sessions (Attach existing).</p>}
+      </aside>
+    );
+  }
+  if (entity.includes('~')) return <RelationPanel doc={doc} page={page} rel={entity} edit={edit} />;
   const editable = edit && edit.raw.entities?.[entity] !== undefined;
   const dim = dimOf(entity);
   const out = relations.filter(([a]) => a === entity);
@@ -1135,7 +1312,6 @@ function Panel({ doc, page, entity, edit, menu, onFlow }) {
   const described = entityDocs(entity);
   return (
     <aside className="panel">
-      {menu}
       <div className="badge" style={{ background: DIMENSIONS[dim].color }}>{DIMENSIONS[dim].label}</div>
       <h2>{entity}</h2>
       {onFlow && (
@@ -1153,10 +1329,17 @@ function Panel({ doc, page, entity, edit, menu, onFlow }) {
       )}
       {described.length === 0 && !editable && <p>⚠ Not documented yet.</p>}
       {editable && COMMAND_FIELDS[dimOf(entity)] && (
-        <label className="sdd-editor">{COMMAND_FIELDS[dimOf(entity)].label}
+        <label className="diagram-editor">{COMMAND_FIELDS[dimOf(entity)].label}
           <textarea key={entity} rows={4} defaultValue={edit.raw.entities[entity]?.[COMMAND_FIELDS[dimOf(entity)].field] ?? ''}
             onBlur={(e) => edit.field(entity, COMMAND_FIELDS[dimOf(entity)].field, e.target.value.trim())} />
         </label>
+      )}
+      {editable && (
+        <>
+          <h3>Page</h3>
+          <PageBody note={{ id: entity, ...node }} onSaveBody={api.saveBody} isRef={isRef} colorOf={colorOf} onRef={open} />
+          <Sessions note={{ id: entity, title: entity, ...node }} file={doc.file} onChanged={api.reload} pinned={former && [former.id]} />
+        </>
       )}
       <EntityDocs described={described} skip={editable ? edit.file : undefined} />
       <h3>Appears in</h3>
@@ -1175,8 +1358,10 @@ function Panel({ doc, page, entity, edit, menu, onFlow }) {
 }
 
 // A boolean kept in localStorage; storage may be unavailable (private window), then it is per page load.
-function useFold(key) {
+// initial: the value to open with instead of the stored one.
+function useFold(key, initial) {
   const [on, setOn] = useState(() => {
+    if (initial !== undefined) return initial;
     try {
       return localStorage.getItem(key) === '1';
     } catch {
@@ -1199,8 +1384,8 @@ const FOLDED_W = '36px';
 // Sidebar menu options: [key, icon, label]. Linear lists the current cycle and lives on the WIP board.
 const MENUS = [['browse', '☰', 'Browse'], ['linear', '◷', 'Linear']];
 
-const columnsOf = ({ focus, folded, panelFolded, panelMax, board }) => (focus || panelMax ? '1fr' : [
-  folded ? FOLDED_W : board ? '380px' : '240px',
+const columnsOf = ({ focus, folded, panelFolded, panelMax, linear }) => (focus || panelMax ? '1fr' : [
+  folded ? FOLDED_W : linear ? '380px' : '240px',
   '1fr',
   panelFolded ? FOLDED_W : '680px',
 ].join(' '));
@@ -1225,7 +1410,9 @@ function App() {
     } catch {}
   };
   const folded = !menu;
-  const [panelFolded, foldPanel, setPanelFolded] = useFold('panel-folded');
+  // Opens folded unless the URL names a node (as the effect below keeps it): the canvas has its final width
+  // when React Flow first fits the view, which it does once.
+  const [panelFolded, foldPanel, setPanelFolded] = useFold('panel-folded', !parseHash().entity);
   // ⛶ Full screen panel: the panel alone, its content centered (node, relation or agent chat). Esc leaves it.
   const [panelMax, setPanelMax] = useState(false);
   useEffect(() => {
@@ -1236,19 +1423,17 @@ function App() {
   }, [panelMax]);
   // Clicking a node (board note or diagram card) brings a folded panel back, even when that node is already
   // selected and the route does not change. A node's own buttons and handles (✕, +, →) leave it folded.
-  // On a _sdd.json diagram it also leaves the Agent tab for the 🔎 Node tab.
-  // An edge selects its relation but leaves a folded panel folded: « opens it on the 🔎 Node tab, ready to edit.
+  // An edge selects its relation but leaves a folded panel folded: « opens it, ready to edit.
   const showPanelOnNode = (e) => {
-    if (e.target.closest('.react-flow__edge')) return panelFolded && side === 'agent' && setSide('node');
     if (!e.target.closest('.react-flow__node') || e.target.closest('button, .react-flow__handle')) return;
     if (panelFolded) setPanelFolded(false);
-    if (side === 'agent') setSide('node');
   };
-  // Filled by the WIP Board so the aside can show the selected note.
-  const [boardNotes, setBoardNotes] = useState([]);
-  // Linear cycle issues from the board sidebar; the Board registers its add-note function here.
+  // Linear cycle issues from the sidebar; the canvas registers its add-note function here.
   const [issues, setIssues] = useState(null);
   const apiRef = useRef(null);
+  // The node pages of the open diagram (note-pages.mjs): note id → { body, page, sessions, tags }. Read with the file.
+  const [pages, setPages] = useState({});
+  const pagesFile = useRef(null);
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
     addEventListener('hashchange', onHash);
@@ -1257,7 +1442,7 @@ function App() {
 
   // _sdd.json docs: the bundle holds the build-time copy; the bridge serves the file as saved now (edits, agents,
   // an editor). Read on load and on focus, like the WIP board. No bridge: the bundled copy stays, read-only.
-  const [sddError, setSddError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
   const refresh = () => {
     relations = buildRelations();
     registerKinds();
@@ -1266,7 +1451,7 @@ function App() {
   // Saves still in flight: a read then could return the file before them and undo an edit on screen
   // (closing a prompt() or confirm() refocuses the window, which reads).
   const saving = useRef(0);
-  // The same read, for the orchestrator: the agent edits the file, the diagram follows when a run ends.
+  // The same read, for node agents: the agent edits the file, the diagram follows when a run ends.
   const pullRef = useRef(null);
   // Undo/redo stack per diagram file: { past: [raw…], future: [raw…] }. Only the JSON: a request already sent
   // elsewhere is not undone. A change from outside (agent, editor) empties the stack, since restoring an older
@@ -1276,33 +1461,19 @@ function App() {
     if (!history.current.has(file)) history.current.set(file, { past: [], future: [] });
     return history.current.get(file);
   };
-  // Right panel tab on _sdd.json diagrams ('node' | 'agent'). Remembered per browser, like the sidebar menu.
-  const [side, setSideState] = useState(() => {
-    try {
-      return localStorage.getItem('panel-menu') ?? 'node';
-    } catch {
-      return 'node';
-    }
-  });
-  const setSide = (m) => {
-    setSideState(m);
-    try {
-      localStorage.setItem('panel-menu', m);
-    } catch {}
-  };
   useEffect(() => {
     const pull = pullRef.current = () => {
       if (saving.current) return;
-      return Promise.all(docs.filter((d) => d.file).map((d) => loadSdd(d.file).then((raw) => {
+      return Promise.all(docs.filter((d) => d.file).map((d) => loadDiagram(d.file).then((raw) => {
         if (saving.current || JSON.stringify(raw) === JSON.stringify(docs.find((x) => x.file === d.file)?.raw)) return false;
-        replaceSdd(d.file, raw);
+        replaceDiagram(d.file, raw);
         history.current.delete(d.file);
         return true;
       })))
         .then((changed) => {
-          setSddError(null);
+          setSaveError(null);
           if (changed.some(Boolean)) refresh();
-        }, () => setSddError('Read-only: editing needs the local bridge (npm run dev).'));
+        }, () => setSaveError('Read-only: editing needs the local bridge (npm run dev).'));
     };
     pull();
     addEventListener('focus', pull);
@@ -1310,6 +1481,24 @@ function App() {
   }, []);
 
   const { doc, page, entity } = route;
+  const loadPages = () => {
+    const file = doc.file;
+    pagesFile.current = file;
+    if (!file) return Promise.resolve(setPages({}));
+    return fetch(`${WIP}/pages?file=${encodeURIComponent(file)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`bridge answered ${r.status}`))))
+      .then((b) => pagesFile.current === file && setPages(b.pages), () => {});
+  };
+  useEffect(() => {
+    loadPages();
+    addEventListener('focus', loadPages);
+    return () => removeEventListener('focus', loadPages);
+  }, [doc.file]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Writes to a note's page (/wip/body, /wip/tags, /wip/title), with its diagram file.
+  const putPage = (path, body) => fetch(`${WIP}/${path}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, file: doc.file }),
+  }).then((r) => (r.ok ? (r.status === 204 ? null : r.json()) : r.text().then((t) => Promise.reject(new Error(t || (r.status === 404
+    ? 'The bridge predates this route: restart npm run dev.' : `save failed: ${r.status}`))))));
   // RecentVisitedNodes: hash routes of the nodes shown in full screen, browser-history style (a new visit drops the
   // forward branch). Kept in sessionStorage: survives reloads, one stack per tab. Prev/Next move the cursor `at`.
   const [visits, setVisits] = useState(() => {
@@ -1366,12 +1555,12 @@ function App() {
       h.past = [...h.past, doc.raw].slice(-HISTORY_LIMIT);
       h.future = [];
     }
-    replaceSdd(doc.file, raw);
+    replaceDiagram(doc.file, raw);
     refresh();
     then?.();
     saving.current++;
-    saveSdd(doc.file, raw)
-      .then(() => setSddError(null), (e) => setSddError(`${e.message}. Not saved: editing needs npm run dev.`))
+    saveDiagram(doc.file, raw)
+      .then(() => setSaveError(null), (e) => setSaveError(`${e.message}. Not saved: editing needs npm run dev.`))
       .finally(() => saving.current--);
   };
   const h = doc.file ? historyOf(doc.file) : { past: [], future: [] };
@@ -1393,7 +1582,7 @@ function App() {
   };
   // ⌘Z / Ctrl+Z undoes, ⇧⌘Z / Ctrl+Y redoes; not while typing in a field, which keeps its own text undo.
   const undoRedo = useRef();
-  undoRedo.current = !page.board && { undo, redo }; // the WIP board saves its own way
+  undoRedo.current = { undo, redo };
   useEffect(() => {
     const keys = (e) => {
       if (!undoRedo.current || !(e.metaKey || e.ctrlKey) || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -1410,7 +1599,7 @@ function App() {
     file: doc.file,
     raw: doc.raw,
     restored: restored.current,
-    error: sddError,
+    error: saveError,
     move: (moves) => commit(ops.move(doc.raw, page.id, moves)),
     relayout: (moves) => commit(ops.relayout(doc.raw, page.id, moves)),
     nest: (child, parent) => commit(ops.nest(doc.raw, page.id, child, parent)),
@@ -1419,14 +1608,28 @@ function App() {
       const { raw, id } = ops.add(doc.raw, page.id, kind, pos);
       commit(raw, () => go(doc.id, page.id, id));
     },
-    save: (id, to, value) => commit(ops.rename(ops.describe(doc.raw, id, value), id, to), () => to !== id && go(doc.id, page.id, to)),
+    // A renamed node takes its page along (/wip/rename): it is found by its id.
+    save: (id, to, value) => commit(ops.rename(ops.describe(doc.raw, id, value), id, to), () => {
+      if (to === id) return;
+      go(doc.id, page.id, to);
+      putPage('rename', { from: id, to }).then(loadPages, (e) => setSaveError(e.message));
+    }),
+    put: (id, value, pos) => commit(ops.put(doc.raw, page.id, id, value, pos), () => go(doc.id, page.id, id)),
+    // A child note under `parent`, linked to it by a FROM relation (the board's +).
+    addChild: (parent, pos) => {
+      const { raw, id } = ops.add(doc.raw, page.id, 'NOTE', pos);
+      commit(ops.link(raw, [parent, id, FROM]), () => go(doc.id, page.id, id));
+    },
+    area: (id, patch) => commit(ops.area(doc.raw, page.id, id, patch)),
+    // An area moved to pos with the cards it carries (moves).
+    areaMove: (id, pos, moves) => commit(ops.move(ops.area(doc.raw, page.id, id, { x: Math.round(pos.x), y: Math.round(pos.y) }), page.id, moves)),
     remove: (id) => commit(ops.remove(doc.raw, id), () => go(doc.id, page.id)),
     hide: (id) => commit(ops.hide(doc.raw, page.id, id), () => go(doc.id, page.id)),
     pageTitle: page.title,
     // Onto another page of this file; the glob test says whether the page's pattern already covers it.
     show: (pageId, id) => {
       const p = doc.raw.pages?.find((x) => x.id === pageId);
-      const matches = typeof p?.entities === 'string' && sddDoc(doc.file, { ...doc.raw, pages: [{ ...p, exclude: [], include: [] }] }).pages[0].entities.includes(id);
+      const matches = typeof p?.entities === 'string' && diagramDoc(doc.file, { ...doc.raw, pages: [{ ...p, exclude: [], include: [] }] }).pages[0].entities.includes(id);
       commit(ops.show(doc.raw, pageId, id, matches));
     },
     field: (id, key, value) => commit(ops.field(doc.raw, id, key, value)),
@@ -1438,16 +1641,26 @@ function App() {
     resection: (from, to) => commit(ops.resection(doc.raw, from, to)),
     place: (section, after) => commit(ops.place(doc.raw, page.id, section, after)),
   };
-  // On the WIP board the route entity is either a note id or a DSL ref clicked inside a note.
-  const note = page.board && boardNotes.find((n) => n.id === entity);
+  // Notes of this file (all entities on a board; titled ones elsewhere). The route entity is a note, a node or a DSL
+  // ref clicked inside a note.
+  const notes = doc.file ? notesOf(doc.raw, pages, page.board) : [];
+  const note = notes.find((n) => n.id === entity);
+  // What the note aside writes: title and properties into the diagram (undoable), body and labels into the page.
+  const noteApi = {
+    rename: (id, title) => {
+      edit.field(id, 'title', title);
+      putPage('title', { id, title }).catch((e) => setSaveError(e.message));
+    },
+    saveBody: (id, body) => putPage('body', { id, body }).then(({ page: url }) => setPages((p) => ({ ...p, [id]: { ...p[id], body, page: url } }))),
+    saveTags: (id, tags) => putPage('tags', { id, tags }).then(({ tags: saved }) => setPages((p) => ({ ...p, [id]: { ...p[id], tags: saved } }))),
+    saveProps: (id, props) => edit.field(id, 'props', props),
+    reload: () => Promise.all([loadPages(), pullRef.current?.()]),
+  };
   // Filled by layouts/diagrams.html from the reactflow-* front matter; absent under `npm run dev:diagrams`.
   const home = window.reactflowHomes?.[doc.id];
   const i = doc.pages.indexOf(page);
   const [prev, next] = [doc.pages[i - 1], doc.pages[i + 1]];
-  const openMenu = (m) => {
-    setMenu(m);
-    if (m === 'linear' && !page.board) go('wip-board', 'board');
-  };
+  const openMenu = setMenu;
   const toggle = (d) => setHidden((h) => {
     const n = new Set(h);
     n.has(d) ? n.delete(d) : n.add(d);
@@ -1456,7 +1669,7 @@ function App() {
 
   return (
     <div className={['layout', focus && 'focus', folded && 'folded', panelFolded && 'panel-folded', panelMax && 'panel-max'].filter(Boolean).join(' ')}
-      style={{ gridTemplateColumns: columnsOf({ focus, folded, panelFolded, panelMax, board: page.board }) }}>
+      style={{ gridTemplateColumns: columnsOf({ focus, folded, panelFolded, panelMax, linear: menu === 'linear' }) }}>
       <button className="fold-toggle panel-max-toggle" title="Full screen panel"
         onClick={() => {
           setPanelMax(true);
@@ -1507,18 +1720,18 @@ function App() {
             )}
           </>
         )}
-        {/* Mounted on the board even when hidden: the board reads note status from these issues. */}
-        {page.board && (
+        {/* Mounted even when hidden: notes read their live status from these issues. */}
+        {doc.file && (
           <div hidden={menu !== 'linear'}>
             <CycleIssues onIssues={setIssues} onAdd={(i) => apiRef.current?.addIssue(i)}
-              onBoard={new Set(boardNotes.map((n) => n.linear?.id).filter(Boolean))} />
+              onBoard={new Set(notes.map((n) => n.linear?.id).filter(Boolean))} />
           </div>
         )}
       </nav>
       <main>
         <header>
           <button className="focus-toggle" onClick={() => setFocus(!focus)}>{focus ? '⇤ Panels' : '⤢ Focus'}</button>
-          {doc.file && !page.board && (
+          {doc.file && (
             <span className="undo-redo">
               <button className="focus-toggle" title={`Undo (⌘Z) · ${h.past.length}`} onClick={undo} disabled={!h.past.length}>↶</button>
               <button className="focus-toggle" title={`Redo (⇧⌘Z) · ${h.future.length}`} onClick={redo} disabled={!h.future.length}>↷</button>
@@ -1548,17 +1761,12 @@ function App() {
           )}
         </header>
         <div className="canvas" onClickCapture={showPanelOnNode}>
-          {page.board ? (
-            <ReactFlowProvider>
-              <Board file={doc.file} pageId={page.id} isRef={isRef} colorOf={colorOf} onRef={(id) => go(doc.id, page.id, id)}
-                selected={entity} onSelect={(id) => go(doc.id, page.id, id)} onNotes={setBoardNotes}
-                issues={issues} apiRef={apiRef} query={query} />
-            </ReactFlowProvider>
-          ) : page.sequence ? (
+          {page.sequence ? (
             <Sequence doc={doc} page={page} entity={entity} hidden={hidden} />
           ) : (
             <ReactFlowProvider>
-              <Diagram key={`${doc.id}/${page.id}`} doc={doc} page={page} entity={entity} hidden={hidden} edit={edit} zoomTo={zoomTo} query={query} />
+              <Diagram key={`${doc.id}/${page.id}`} doc={doc} page={page} entity={entity} hidden={hidden} edit={edit} zoomTo={zoomTo} query={query}
+                pages={pages} issues={issues} apiRef={apiRef} />
             </ReactFlowProvider>
           )}
         </div>
@@ -1568,27 +1776,20 @@ function App() {
         </footer>
       </main>
       {note ? (
-        <NoteAside note={note} notes={boardNotes} issues={issues} wide={panelMax}
-          onReload={() => apiRef.current?.reload()}
-          onRename={(id, title) => apiRef.current?.rename(id, title)}
-          onSaveTags={(id, tags) => apiRef.current?.saveTags(id, tags) ?? Promise.reject(new Error('Board not loaded'))}
-          onSaveBody={(id, body) => apiRef.current?.saveBody(id, body) ?? Promise.reject(new Error('Board not loaded'))} isRef={isRef} colorOf={colorOf}
+        <NoteAside note={note} file={doc.file} notes={notes} issues={issues} wide={panelMax}
+          onReload={noteApi.reload} onRename={noteApi.rename} onSaveTags={noteApi.saveTags} onSaveBody={noteApi.saveBody}
+          isRef={isRef} colorOf={colorOf}
           onRef={(id) => go(doc.id, page.id, id)} onSelect={(id) => go(doc.id, page.id, id)}
-          onSaveProps={(id, props) => apiRef.current?.saveProps(id, props)}
-          boards={docs.filter((d) => d !== doc && d.pages.some((p) => p.board))}
+          onSaveProps={noteApi.saveProps}
+          // Moving between boards is for board notes only (the bridge moves the page between board folders).
+          boards={page.board ? docs.filter((d) => d !== doc && d.pages.some((p) => p.board)) : []}
           // The note leaves this board: stay here, reloaded, with nothing selected.
-          onMove={(to) => moveNote(note.id, to).then(() => {
+          onMove={page.board ? (to) => moveNote(note.id, to).then(() => {
             go(doc.id, page.id);
-            return apiRef.current?.reload();
-          })} />
-      ) : doc.file && side === 'agent' ? (
-        <aside className="panel">
-          <SideMenu side={side} onSide={setSide} />
-          <Orchestrator doc={doc} onReload={() => pullRef.current?.()} />
-        </aside>
+            return noteApi.reload();
+          }) : undefined} />
       ) : (
-        <Panel doc={doc} page={page} entity={entity} edit={edit} onFlow={setFlow}
-          menu={doc.file && <SideMenu side={side} onSide={setSide} />} />
+        <Panel doc={doc} page={page} entity={entity} edit={edit} onFlow={setFlow} node={pages[entity]} api={noteApi} />
       )}
       {resume && (
         <ResumeModal key={`${doc.id}/${page.id}`} title={page.title} ids={[...new Set(pageGraph(page).nodes.map((n) => n.ref ?? n.id))]}
@@ -1597,9 +1798,8 @@ function App() {
       {flow && (
         <FlowModal doc={doc} id={flow} hidden={hidden} onClose={() => setFlow(null)}
           onPick={(id) => {
-            // A pick leaves the modal for the node itself: zoomed on the main diagram, its panel open on the Node tab.
+            // A pick leaves the modal for the node itself: zoomed on the main diagram, its panel open.
             setFlow(null);
-            setSide('node');
             setPanelFolded(false);
             setZoomTo({ id });
             openEntity(doc, page, id);

@@ -120,7 +120,7 @@
 html.reactflow-embed { --hextra-navbar-height: 0px; }
 html.reactflow-embed .hextra-nav-container { display: none; }
 
-/* WIP board (src/Board.jsx) */
+/* WIP board (src/Note.jsx) */
 .reactflow-app .note { background: var(--rf-surface); border: 1px solid var(--color-neutral-200); border-top: 4px solid var(--color-dark-green-600); border-radius: 6px; font-size: 13px; box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
 .reactflow-app .note-title { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; font-weight: 700; color: var(--color-dark-green-700); cursor: grab; border-bottom: 1px solid var(--color-neutral-200); }
 .reactflow-app .note-title button { border: 0; background: none; color: var(--color-neutral-500); cursor: pointer; }
@@ -163,7 +163,7 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 .reactflow-app .linear-add { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--color-dark-green-600); background: var(--rf-surface); color: var(--color-dark-green-600); font-weight: 700; line-height: 1; cursor: pointer; }
 .reactflow-app .linear-add:hover { background: var(--color-dark-green-600); color: #fff; }
 .reactflow-app .linear-add.on { border-color: var(--color-neutral-300, #ccc); color: var(--color-neutral-500); }
-/* Status line of a WIP note made from a Linear issue (src/Board.jsx). */
+/* Status line of a WIP note made from a Linear issue (src/Note.jsx). */
 .reactflow-app .note-linear { display: flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--color-neutral-700); border-bottom: 1px solid var(--color-neutral-200); }
 .reactflow-app .note-linear .linear-id { margin-left: auto; }
 .reactflow-app .panel .note-linear { padding: 4px 0; margin-bottom: 8px; }
@@ -172,7 +172,7 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 .reactflow-app .linear-labels span { border: 1px solid; border-radius: 8px; padding: 0 6px; font-size: 11px; }
 .reactflow-app .linear .board-error { margin-left: 0; }
 
-/* Link handle: hover a note, drag its → onto another note (src/Board.jsx links). */
+/* Link handle: hover a note, drag its → onto another note (main.jsx Card links). */
 .reactflow-app .note .react-flow__handle.note-link { opacity: 0; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--color-dark-green-600); background: var(--rf-surface); color: var(--color-dark-green-600); font-size: 13px; font-weight: 700; cursor: crosshair; transition: opacity .15s; }
 .reactflow-app .note:hover .react-flow__handle.note-link { opacity: 1; }
 .reactflow-app .note .react-flow__handle.note-link:hover { background: var(--color-dark-green-600); color: #fff; }
@@ -209,19 +209,19 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 .reactflow-app .env-chip.done { background: #d3f9d8; color: #1b7a32; }
 .reactflow-app .env-chip.done::before { content: '✓ '; }
 /* OP targets in the node editor: a checkbox per environment, a state for each ticked one. */
-.reactflow-app .sdd-editor .op-targets { margin: 8px 0; font-size: 12px; }
-.reactflow-app .sdd-editor .op-targets label { display: flex; align-items: center; gap: 6px; margin: 3px 0; color: var(--color-neutral-700); }
-.reactflow-app .sdd-editor .op-targets label > span { width: 60px; }
-.reactflow-app .sdd-editor .op-targets input { display: inline-block; width: auto; margin: 0; }
-.reactflow-app .sdd-editor .kv-row { display: flex; gap: 4px; margin: 3px 0; }
-.reactflow-app .sdd-editor .kv-row input { flex: 1; min-width: 0; width: auto; margin: 0; }
+.reactflow-app .diagram-editor .op-targets { margin: 8px 0; font-size: 12px; }
+.reactflow-app .diagram-editor .op-targets label { display: flex; align-items: center; gap: 6px; margin: 3px 0; color: var(--color-neutral-700); }
+.reactflow-app .diagram-editor .op-targets label > span { width: 60px; }
+.reactflow-app .diagram-editor .op-targets input { display: inline-block; width: auto; margin: 0; }
+.reactflow-app .diagram-editor .kv-row { display: flex; gap: 4px; margin: 3px 0; }
+.reactflow-app .diagram-editor .kv-row input { flex: 1; min-width: 0; width: auto; margin: 0; }
 .reactflow-app .card-props td:first-child { color: var(--color-neutral-500); }
 .reactflow-app .card-props td:last-child { color: var(--color-neutral-800, #222); }
 /* Node editor of an editable _sdd.json diagram (EntityEditor in main.jsx). */
-.reactflow-app .sdd-editor label { display: block; margin: 8px 0; font-size: 12px; font-weight: 600; color: var(--color-neutral-500); }
-.reactflow-app .sdd-editor input, .reactflow-app .sdd-editor textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 6px 8px; border: 1px solid var(--color-neutral-200); border-radius: 4px; font: 13px/1.45 ui-monospace, monospace; resize: vertical; }
+.reactflow-app .diagram-editor label { display: block; margin: 8px 0; font-size: 12px; font-weight: 600; color: var(--color-neutral-500); }
+.reactflow-app .diagram-editor input, .reactflow-app .diagram-editor textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 6px 8px; border: 1px solid var(--color-neutral-200); border-radius: 4px; font: 13px/1.45 ui-monospace, monospace; resize: vertical; }
 .reactflow-app .focus-toggle.danger { color: #b42318; }
-.reactflow-app .sdd-status { padding: 4px 6px; border: 1px solid var(--color-neutral-200); border-radius: 4px; font: 12px var(--font-sans); background: var(--rf-surface); }
+.reactflow-app .diagram-status { padding: 4px 6px; border: 1px solid var(--color-neutral-200); border-radius: 4px; font: 12px var(--font-sans); background: var(--rf-surface); }
 .reactflow-app .react-flow__panel .focus-toggle { float: none; margin-right: 6px; border-left-width: 4px; }
 /* Claude sessions of a WIP note (src/Sessions.jsx). */
 .reactflow-app .note-sessions { font-size: 11px; font-weight: 600; color: var(--color-neutral-500); white-space: nowrap; }
@@ -346,7 +346,7 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 .reactflow-app .panel .flow-buttons { display: flex; gap: 6px; margin: 0 0 10px; }
 .reactflow-app .panel .flow-buttons .focus-toggle { float: none; }
 
-/* WIP note aside: relations, each end rotatable (Board.jsx NoteAside). */
+/* WIP note aside: relations, each end rotatable (Note.jsx NoteAside). */
 .reactflow-app .note-rels li { margin-bottom: 6px; }
 /* _sdd.json relation panel: rotate the arrow ends; Card's hidden per-side handles they attach to. */
 .reactflow-app .rel-rotate { display: flex; gap: 6px; margin: 0 0 10px; }
@@ -379,13 +379,17 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 /* CMD nodes change an environment: a red edge marks the block. */
 .panel pre.query.cmd { border-left: 3px solid #9f1239; }
 
-/* WIP board areas (Area in Board.jsx): a titled zone behind its notes, dragged by its title, resized from its corner. */
+/* WIP board areas (Area in main.jsx): a titled zone behind its notes, dragged by its title, resized from its corner. */
 .reactflow-app .area { width: 100%; height: 100%; border: 2px dashed var(--color-neutral-200); border-radius: 10px; background: rgb(0 0 0 / .025); }
 .reactflow-app .area-title { padding: 4px 10px; font-weight: 700; font-size: 13px; color: var(--color-neutral-500); cursor: grab; }
 .reactflow-app .area-title { display: flex; align-items: center; gap: 6px; }
 .reactflow-app .area-remove { padding: 0 4px; border: 0; background: none; color: inherit; font-size: 11px; cursor: pointer; opacity: 0; }
 .reactflow-app .area:hover .area-remove { opacity: .7; }
 .reactflow-app .area-resize { background: none; border: 0; color: var(--color-neutral-500); font-size: 12px; line-height: 1; transform: translate(-100%, -100%); cursor: nwse-resize; }
+/* An area is first in the node list, so behind the cards; only its title, ✕ and corner take the pointer: the pane pans
+   and the arrows click through its body. React Flow sets pointer-events inline on the node, hence !important. */
+.reactflow-app .react-flow__node-area { pointer-events: none !important; }
+.reactflow-app .react-flow__node-area :is(.area-title, .area-resize) { pointer-events: all; }
 html.dark .reactflow-app .area { border-color: var(--color-neutral-700); background: rgb(255 255 255 / .03); }
 .reactflow-app .pages-of { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
 .reactflow-app .pages-of a { cursor: pointer; }

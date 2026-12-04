@@ -35,7 +35,7 @@ async function listSessions(limit = 30) {
   }
 }
 
-// The conversation as the aside/orchestrator shows it: prompts, answers and tool calls.
+// The conversation as the panel shows it: prompts, answers and tool calls.
 async function transcript(id, limit = 200) {
   if (!isSessionId(id)) return null;
   try {

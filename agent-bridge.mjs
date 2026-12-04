@@ -1,4 +1,4 @@
-// Localhost bridge: the WIP board and SDD orchestrator chats POST here, this runs the agent CLI chosen by env AGENT
+// Localhost bridge: diagram node and page chats POST here, this runs the agent CLI chosen by env AGENT
 // (src/agent-bridges: claude | opencode) in the agent root (AGENTS.md applies) and streams its events back as SSE.
 // Started by `npm run dev`.
 // Every agent edit livereloads the page, so a run outlives its HTTP request: events are buffered per
@@ -9,8 +9,8 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { LinearClient } from '@linear/sdk';
 import { basename, dirname, relative, resolve, sep } from 'node:path';
-import { addSession, boards, loadPages, movePage, noteContext, noteOf, readBoard, saveBody, saveReview, saveTags, saveTitle } from './note-pages.mjs';
-import { ops } from './src/SddEdit.js';
+import { addSession, boards, loadPages, movePage, noteContext, noteOf, readBoard, renameNode, saveBody, saveReview, saveTags, saveTitle } from './note-pages.mjs';
+import { ID, ops } from './src/diagram.js';
 import { AGENT_ROOT, agent } from './src/agent-bridges/index.mjs';
 
 const PORT = 5182;
@@ -41,7 +41,7 @@ const json = (res, data) => res.writeHead(200, { 'Content-Type': 'application/js
 const DOCS = resolve(import.meta.dirname, 'docs');
 // _sdd.json: spec diagrams (.agents/sdd-convert-skill.md); _ops.json: operations decks (.agents/operations-deck-skill.md).
 const DIAGRAM = /^_(sdd|ops)\.json$/;
-const sddPath = (file) => {
+const diagramPath = (file) => {
   const abs = typeof file === 'string' && resolve(import.meta.dirname, file);
   if (!abs || !abs.startsWith(DOCS + sep)) return null;
   const parts = abs.slice(DOCS.length + 1).split(sep);
@@ -49,12 +49,22 @@ const sddPath = (file) => {
   const named = (parts.length === 3 || board) && parts.at(-1) === `${parts.at(-2)}.json`;
   return DIAGRAM.test(parts.at(-1)) || named ? abs : null;
 };
-const isSdd = (d) => d && typeof d === 'object' && !Array.isArray(d) && typeof (d.entities ?? {}) === 'object'
+// The diagram a /wip request names (body.file or ?file=), relative to the dev-deck: undefined when none is named
+// (the WIP boards, as before diagram nodes had pages), null when it is not a diagram file.
+const diagramOf = (f) => (f === undefined || f === null ? undefined : diagramPath(f) && relative(import.meta.dirname, diagramPath(f)));
+// What an agent of a diagram is first told: its file, the spec folder and the skill that knows the format.
+const diagramIntro = (d, file) => [
+  `Its data: ${file}. The spec documents it was converted from are the Markdown files in the same folder.`,
+  `Follow ${resolve(import.meta.dirname, '.agents', file.endsWith('_ops.json') ? 'operations-deck-skill.md' : 'sdd-convert-skill.md')} (load the unified-docs skill first).`,
+  'Edit that file in place: give every new node a position in its kind column.',
+  `The user watches it live at /diagrams/#/${d.id ?? ''}.`,
+].join(' ');
+const isDiagram = (d) => d && typeof d === 'object' && !Array.isArray(d) && typeof (d.entities ?? {}) === 'object'
   && Array.isArray(d.relations ?? []) && Array.isArray(d.pages ?? []);
-const readSdd = (file) => readFile(file, 'utf8').then((raw) => (raw.trim() ? JSON.parse(raw) : {}));
+const readDiagram = (file) => readFile(file, 'utf8').then((raw) => (raw.trim() ? JSON.parse(raw) : {}));
 // Pretty JSON that stays hand-editable: short arrays ([from, to, label], short id lists) on one line.
 // Checked by a round trip; a string the regex would touch falls back to plain indentation.
-const sddJson = (d) => {
+const diagramJson = (d) => {
   const plain = JSON.stringify(d, null, 2);
   const compact = plain.replace(/\[\s+([^[\]{}]*?)\s+\]/g, (all, inner) => {
     const line = `[${inner.replace(/\n\s*/g, ' ')}]`;
@@ -64,8 +74,8 @@ const sddJson = (d) => {
 };
 
 // Hugo pages (src/page-agent.jsx): docs/**/*.md outside dot folders. Each page keeps one agent conversation,
-// recorded in its front matter as `agent_session: { id: <uuid>, started: "<ISO>" }`; its folder's _sdd.json and
-// _ops.json keep their own orchestrators (/sdd/chat).
+// recorded in its front matter as `agent_session: { id: <uuid>, started: "<ISO>" }`. Diagram nodes have their own
+// sessions (/wip/chat with the diagram file); a diagram's former `orchestrator` record is kept as history only.
 const pagePath = (file) => {
   const abs = typeof file === 'string' && resolve(import.meta.dirname, file);
   if (!abs || !abs.startsWith(DOCS + sep) || !abs.endsWith('.md')) return null;
@@ -184,22 +194,27 @@ createServer((req, res) => {
     return res.on('close', () => run.listeners.delete(res));
   }
 
-  // The board itself (board.json) loads and saves through /sdd like any diagram; these routes are its note pages.
+  // The board itself (board.json) loads and saves through /diagram like any diagram; these routes are its note pages.
+  // ?file=<diagram>: the pages of that diagram's nodes (its _nodes folder); without it, every WIP board's.
   if (url.pathname === '/wip/pages' && req.method === 'GET') {
-    return loadPages().then((pages) => json(res, { pages })).catch((err) => res.writeHead(500).end(err.message));
+    const file = diagramOf(url.searchParams.get('file') ?? undefined);
+    if (file === null) return res.writeHead(400).end('not a diagram file');
+    return loadPages(file).then((pages) => json(res, { pages })).catch((err) => res.writeHead(500).end(err.message));
   }
   // A note renamed on the board: its page title follows.
   if (url.pathname === '/wip/title' && req.method === 'PUT') {
     return readBody(req, (b) => {
-      if (typeof b?.id !== 'string' || typeof b.title !== 'string') return res.writeHead(400).end();
-      saveTitle(b.id, b.title).then(() => res.writeHead(204).end()).catch((err) => res.writeHead(500).end(err.message));
+      const file = diagramOf(b?.file);
+      if (typeof b?.id !== 'string' || typeof b.title !== 'string' || file === null) return res.writeHead(400).end();
+      saveTitle(b.id, b.title, file).then(() => res.writeHead(204).end()).catch((err) => res.writeHead(500).end(err.message));
     });
   }
-  // One note's body, saved to its docs/_WIP/board page (the aside editor in src/Board.jsx).
+  // One note's body, saved to its docs/_WIP/board page (the aside editor in src/Note.jsx).
   if (url.pathname === '/wip/body' && req.method === 'PUT') {
     return readBody(req, (b) => {
-      if (typeof b?.id !== 'string' || typeof b.body !== 'string') return res.writeHead(400).end();
-      saveBody(b.id, b.body)
+      const file = diagramOf(b?.file);
+      if (typeof b?.id !== 'string' || typeof b.body !== 'string' || file === null) return res.writeHead(400).end();
+      saveBody(b.id, b.body, file)
         .then((page) => (page ? json(res, { page }) : res.writeHead(404).end('no such note')))
         .catch((err) => res.writeHead(500).end(err.message));
     });
@@ -208,9 +223,20 @@ createServer((req, res) => {
   // A note's labels: the tags of its docs/_WIP/board page.
   if (url.pathname === '/wip/tags' && req.method === 'PUT') {
     return readBody(req, (b) => {
-      if (typeof b?.id !== 'string' || !Array.isArray(b.tags) || !b.tags.every((t) => typeof t === 'string')) return res.writeHead(400).end();
-      saveTags(b.id, b.tags)
+      const file = diagramOf(b?.file);
+      if (typeof b?.id !== 'string' || !Array.isArray(b.tags) || !b.tags.every((t) => typeof t === 'string') || file === null) return res.writeHead(400).end();
+      saveTags(b.id, b.tags, file)
         .then((tags) => (tags ? json(res, { tags }) : res.writeHead(404).end('no such note')))
+        .catch((err) => res.writeHead(500).end(err.message));
+    });
+  }
+
+  // A diagram node renamed (ops.rename, from → to): its page in _nodes follows. 204 also when it has no page.
+  if (url.pathname === '/wip/rename' && req.method === 'PUT') {
+    return readBody(req, (b) => {
+      const file = diagramOf(b?.file);
+      if (!file || typeof b.from !== 'string' || typeof b.to !== 'string' || !ID.test(b.to)) return res.writeHead(400).end();
+      renameNode(file, b.from, b.to).then((page) => (page ? json(res, { page }) : res.writeHead(204).end()))
         .catch((err) => res.writeHead(500).end(err.message));
     });
   }
@@ -232,8 +258,8 @@ createServer((req, res) => {
           const xs = Object.values(dst.pages.find((p) => p.id === pageId).positions ?? {}).map((q) => q.x);
           const pos = { x: xs.length ? Math.max(...xs) + 360 : 0, y: 0 };
           // Target first: a failure in between leaves the note on both boards, never on none.
-          await writeFile(resolve(import.meta.dirname, to.file), sddJson(ops.put(dst, pageId, b.id, src.entities[b.id], pos)));
-          await writeFile(resolve(import.meta.dirname, note.where.file), sddJson(ops.remove(src, b.id)));
+          await writeFile(resolve(import.meta.dirname, to.file), diagramJson(ops.put(dst, pageId, b.id, src.entities[b.id], pos)));
+          await writeFile(resolve(import.meta.dirname, note.where.file), diagramJson(ops.remove(src, b.id)));
         }
         json(res, { board: dst.id, pageId, page: await movePage(b.id, to.dir) });
       } catch (err) {
@@ -242,23 +268,20 @@ createServer((req, res) => {
     });
   }
 
-  // A _sdd.json diagram: read on load and focus, written on every edit (src/SddEdit.js).
-  if (url.pathname === '/sdd') {
-    const file = sddPath(url.searchParams.get('file'));
+  // A _sdd.json diagram: read on load and focus, written on every edit (src/diagram.js).
+  if (url.pathname === '/diagram') {
+    const file = diagramPath(url.searchParams.get('file'));
     if (!file) return res.writeHead(400).end('file must be docs/**/_sdd.json, docs/**/_ops.json or docs/<reign>/<folder>/<folder>.json');
     if (req.method === 'GET') {
-      return readSdd(file)
+      return readDiagram(file)
         .then((d) => json(res, d))
         .catch((err) => res.writeHead(err.code === 'ENOENT' ? 404 : 500).end(err.message));
     }
     if (req.method === 'PUT') {
       return readBody(req, async (d) => {
-        if (!isSdd(d)) return res.writeHead(400).end('not a diagram: { entities, relations, pages }');
+        if (!isDiagram(d)) return res.writeHead(400).end('not a diagram: { entities, relations, pages }');
         try {
-          // The app may hold a copy older than the orchestrator record (written here by /sdd/chat): keep the record.
-          const disk = await readSdd(file).catch(() => ({}));
-          if (disk.orchestrator && !d.orchestrator) d.orchestrator = disk.orchestrator;
-          await writeFile(file, sddJson(d));
+          await writeFile(file, diagramJson(d));
           res.writeHead(204).end();
         } catch (err) {
           res.writeHead(500).end(err.message);
@@ -267,63 +290,7 @@ createServer((req, res) => {
     }
   }
 
-  // The diagram's orchestrator: one agent conversation per _sdd.json (src/Orchestrator.jsx). The first message
-  // creates it and records { id, started } as `orchestrator` in the file before the agent starts; later ones resume it.
-  if (url.pathname === '/sdd/chat' && req.method === 'POST') {
-    return readBody(req, async (b) => {
-      const file = sddPath(b?.file);
-      if (!file || typeof b.message !== 'string' || !b.message.trim() || !/^[\w-]+$/.test(b.run ?? '') || runs.has(b.run)) {
-        return res.writeHead(400).end();
-      }
-      try {
-        const d = await readSdd(file);
-        let turn;
-        let created;
-        if (agent.isSessionId(d.orchestrator?.id)) {
-          turn = { prompt: b.message, session: d.orchestrator.id, isNew: false };
-        } else {
-          created = agent.newSessionId();
-          d.orchestrator = { id: created, started: new Date().toISOString() };
-          await writeFile(file, sddJson(d));
-          const intro = [
-            `[Orchestrator of the dev-deck spec diagram "${d.title ?? b.file}".`,
-            `Its data: ${file}. The spec documents it was converted from are the Markdown files in the same folder.`,
-            `Follow ${resolve(import.meta.dirname, '.agents', file.endsWith('_ops.json') ? 'operations-deck-skill.md' : 'sdd-convert-skill.md')} (load the unified-docs skill first).`,
-            'Edit that file in place: keep "orchestrator" as is, and give every new node a position in its kind column.',
-            `The user watches it live at /diagrams/#/${d.id ?? ''}.]`,
-          ].join(' ');
-          turn = { prompt: `${intro}\n\n${b.message}`, session: created, isNew: true, title: `SDD ${d.title ?? b.file}` };
-        }
-        const emit = start(b.run, turn, AGENT_ROOT, { label: `SDD ${d.title ?? b.file}`, href: `/diagrams/#/${d.id ?? ''}`, prompt: b.message });
-        if (created) emit({ session: created });
-        res.writeHead(202).end();
-      } catch (err) {
-        res.writeHead(500).end(err.message);
-      }
-    });
-  }
-
-  // An existing agent session attached as the conversation of a Hugo page (front matter) or of a diagram (`orchestrator`).
-  if ((url.pathname === '/page/chat/attach' || url.pathname === '/sdd/chat/attach') && req.method === 'POST') {
-    return readBody(req, async (b) => {
-      const page = url.pathname.startsWith('/page');
-      const file = page ? pagePath(b?.file) : sddPath(b?.file);
-      if (!file || !agent.isSessionId(b.id)) return res.writeHead(400).end();
-      const record = { id: b.id, started: new Date().toISOString() };
-      try {
-        if (page) {
-          await writeFile(file, withPageSession((await pageOf(file)).text, `agent_session: { id: ${record.id}, started: "${record.started}" }`));
-        } else {
-          const d = await readSdd(file);
-          await writeFile(file, sddJson({ ...d, orchestrator: record }));
-        }
-        json(res, record);
-      } catch (err) {
-        res.writeHead(err.code === 'ENOENT' ? 404 : 500).end(err.message);
-      }
-    });
-  }
-  // A Hugo page's agent drawer (src/page-agent.jsx): its title, its own session and its folder's diagrams.
+  // A Hugo page's agent drawer (src/page-agent.jsx): its title and its own session.
   if (url.pathname === '/page' && req.method === 'GET') {
     const file = pagePath(url.searchParams.get('file'));
     if (!file) return res.writeHead(400).end('file must be docs/**/*.md');
@@ -331,7 +298,21 @@ createServer((req, res) => {
       .then(({ text, ...page }) => json(res, page))
       .catch((err) => res.writeHead(err.code === 'ENOENT' ? 404 : 500).end(err.message));
   }
-  // The page's own conversation: the first message records it in the front matter before the agent starts.
+  // An existing agent session attached as the conversation of a Hugo page (front matter).
+  if (url.pathname === '/page/chat/attach' && req.method === 'POST') {
+    return readBody(req, async (b) => {
+      const file = pagePath(b?.file);
+      if (!file || !agent.isSessionId(b.id)) return res.writeHead(400).end();
+      const record = { id: b.id, started: new Date().toISOString() };
+      try {
+        await writeFile(file, withPageSession((await pageOf(file)).text, `agent_session: { id: ${record.id}, started: "${record.started}" }`));
+        json(res, record);
+      } catch (err) {
+        res.writeHead(err.code === 'ENOENT' ? 404 : 500).end(err.message);
+      }
+    });
+  }
+
   if (url.pathname === '/page/chat' && req.method === 'POST') {
     return readBody(req, async (b) => {
       const file = pagePath(b?.file);
@@ -351,7 +332,7 @@ createServer((req, res) => {
           const intro = [
             `[Agent of the dev-deck Hugo page "${page.title}". Its file: ${file}.`,
             'Load the unified-docs skill first. Keep the front matter line `agent_session` as is.',
-            page.diagrams.length ? `Its folder's diagrams (each with its own orchestrator): ${page.diagrams.join(', ')}.` : '',
+            page.diagrams.length ? `Its folder's diagrams (each node with its own agent): ${page.diagrams.join(', ')}.` : '',
             href && `The user reads it live at http://localhost:5180${href}.`, ']',
           ].filter(Boolean).join(' ');
           turn = { prompt: `${intro}\n\n${b.message}`, session: created, isNew: true, title: `Page ${page.title}` };
@@ -397,20 +378,23 @@ createServer((req, res) => {
   }
   if (url.pathname === '/wip/session/attach' && req.method === 'POST') {
     return readBody(req, (b) => {
-      if (typeof b?.note !== 'string' || !agent.isSessionId(b.id) || typeof b.name !== 'string') return res.writeHead(400).end();
-      addSession(b.note, { id: b.id, name: b.name, started: new Date().toISOString(), origin: 'attached' })
+      const file = diagramOf(b?.file);
+      if (typeof b?.note !== 'string' || !agent.isSessionId(b.id) || typeof b.name !== 'string' || file === null) return res.writeHead(400).end();
+      addSession(b.note, { id: b.id, name: b.name, started: new Date().toISOString(), origin: 'attached' }, file)
         .then((page) => (page ? json(res, { page }) : res.writeHead(404).end('no such note')))
         .catch((err) => res.writeHead(500).end(err.message));
     });
   }
+  // A note's agent, on a WIP board or (file: its diagram) on any diagram node.
   if (url.pathname === '/wip/chat' && req.method === 'POST') {
     return readBody(req, async (b) => {
-      if (typeof b?.note !== 'string' || typeof b.message !== 'string' || !b.message.trim()
+      const file = diagramOf(b?.file);
+      if (typeof b?.note !== 'string' || typeof b.message !== 'string' || !b.message.trim() || file === null
         || !/^[\w-]+$/.test(b.run ?? '') || runs.has(b.run) || (b.session && !agent.isSessionId(b.session))) {
         return res.writeHead(400).end();
       }
       try {
-        const ctx = await noteContext(b.note);
+        const ctx = await noteContext(b.note, file);
         if (!ctx) return res.writeHead(404).end('no such note');
         let turn;
         if (b.session) {
@@ -418,9 +402,13 @@ createServer((req, res) => {
         } else {
           // A new session: its id goes into the note before the agent starts, so it is tracked even if the run fails.
           const session = agent.newSessionId();
-          await addSession(b.note, { id: session, name: ctx.note.title, started: new Date().toISOString(), origin: 'board' });
+          await addSession(b.note, { id: session, name: ctx.note.title, started: new Date().toISOString(), origin: 'board' }, file);
+          const { where, ...node } = ctx.note;
+          const diagram = where.key === 'node' && await readDiagram(diagramPath(file));
           const intro = [
-            `[WIP note "${ctx.note.title}" from the dev-deck board.`,
+            diagram
+              ? `[Agent of node ${b.note} in the dev-deck diagram "${diagram.title ?? file}". ${diagramIntro(diagram, diagramPath(file))} Your focus is this node: ${JSON.stringify(node)}.`
+              : `[WIP note "${ctx.note.title}" from the dev-deck board.`,
             ctx.file ? `Its page, where its notes live: ${ctx.file}.` : 'It has no page yet.',
             ctx.note.linear ? `Linear ticket: ${ctx.note.linear.url}.` : '',
             ']', ctx.body ? `\nNote body:\n${ctx.body}\n` : '',
@@ -429,8 +417,10 @@ createServer((req, res) => {
           b.newSession = session;
         }
         // dev-deck outside AGENT_ROOT: each driver gives the agent access to it (claude: --add-dir).
-        const emit = start(b.run, turn, AGENT_ROOT, { label: ctx.note.title, href: `/diagrams/#/${ctx.note.where.id}/${ctx.note.where.pageId}/${b.note}`, prompt: b.message },
-          (text) => saveReview(b.note, text).then((url) => url && { text: `📄 Review saved: [${url}](${url})` }));
+        // href: the page the chat was started on when given (a node shows on several), else the note's own page.
+        const href = typeof b.href === 'string' && b.href.startsWith('/') ? b.href : `/diagrams/#/${ctx.note.where.id}/${ctx.note.where.pageId}/${b.note}`;
+        const emit = start(b.run, turn, AGENT_ROOT, { label: ctx.note.title, href, prompt: b.message },
+          (text) => saveReview(b.note, text, file).then((url) => url && { text: `📄 Review saved: [${url}](${url})` }));
         if (b.newSession) emit({ session: b.newSession });
         res.writeHead(202).end();
       } catch (err) {

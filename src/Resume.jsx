@@ -1,5 +1,5 @@
 // "Make Resume" on _sdd.json / _ops.json pages, and the entity docs block it shares with main.jsx's Panel.
-// main.jsx owns the shared lookups and passes them in, as with Board.jsx:
+// main.jsx owns the shared lookups and passes them in, as with Note.jsx:
 // docsOf(id) → the entity's docs in every diagram, relations → [from, to, label][], colorOf(id) → its dimension color.
 import { useEffect, useState } from 'react';
 

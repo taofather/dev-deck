@@ -1,4 +1,4 @@
-// Agent sessions of a WIP note, in NoteAside. Sessions run in AGENT_ROOT through agent-bridge.mjs (agent chosen by env
+// Agent sessions of a diagram node (a WIP note or any other node), in its panel. Sessions run in AGENT_ROOT through agent-bridge.mjs (agent chosen by env
 // AGENT, src/agent-bridges) and are listed in the note page's claude_sessions front matter, so the agent's resume
 // command (resumeCommand) picks them up from AGENT_ROOT.
 // Recording a session or an agent edit livereloads the page: the open chat lives in sessionStorage and its run
@@ -41,7 +41,7 @@ const storeChat = (key, chat) => {
   } catch {}
 };
 
-// Every agent conversation seen in any panel (WIP note, diagram orchestrator, Hugo page), newest activity first:
+// Every agent conversation seen in any panel (diagram node, Hugo page), newest activity first:
 // [{ session, file, title, href, at }]. file binds it to what it edits (a docs .md, an _sdd/_ops.json, `wip:<note>`);
 // href is where it was first open, so the drawer's ‹ › (src/page-agent.jsx) can go back there.
 const RECENT = 'agent-recent';
@@ -163,7 +163,7 @@ export function useRunChat(key, scope, onEvent, bind) {
   return { chat, setChat, send, loadHistory };
 }
 
-// The conversation itself: log, input and the "running" state. Shared by note sessions and diagram orchestrators.
+// The conversation itself: log, input and the "running" state. Shared by node sessions and the page agent.
 // name: the session's title (its /rename or AI title), its first chars shown after the id.
 export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose, name }) {
   // Opens on the latest message, and follows new output only while the reader is at the bottom: scrolled up stays put.
@@ -209,13 +209,14 @@ export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose, nam
   );
 }
 
-// onChanged: reload the board notes, a session was recorded on the page.
-export function Sessions({ note, onChanged }) {
+// onChanged: reload the board notes, a session was recorded on the page. file: the diagram holding the note.
+// pinned: session ids offered first in Attach existing, even when older than the catalog (a diagram's former orchestrator).
+export function Sessions({ note, file, onChanged, pinned = [] }) {
   const [catalog, setCatalog] = useState(null); // { root, agent, sessions } from AGENT_ROOT
   const [error, setError] = useState(null);
   const [picking, setPicking] = useState(false);
   const [copied, setCopied] = useState(null);
-  const { chat, setChat, send: post, loadHistory } = useRunChat('wip-chat', note.id, (ev) => ev.session && onChanged(),
+  const { chat, setChat, send: post, loadHistory } = useRunChat('wip-chat', note.id, (ev) => (ev.session || ev.done) && onChanged(),
     { file: `wip:${note.id}`, title: note.title });
   const [input, setInput] = useState('');
 
@@ -237,7 +238,7 @@ export function Sessions({ note, onChanged }) {
   };
 
   const attach = (s) => fetch(`${BRIDGE}/wip/session/attach`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note: note.id, id: s.id, name: s.title }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note: note.id, id: s.id, name: s.title, file }),
   }).then((r) => (r.ok ? onChanged() : Promise.reject(new Error(`attach failed: ${r.status}`))))
     .then(() => setPicking(false))
     .catch((e) => setError(e.message));
@@ -246,7 +247,7 @@ export function Sessions({ note, onChanged }) {
     const message = input.trim();
     if (!message || chat.run) return;
     setInput('');
-    post('/wip/chat', { note: note.id, session: chat.session ?? undefined }, message);
+    post('/wip/chat', { note: note.id, session: chat.session ?? undefined, file, href: location.pathname + location.hash }, message);
   };
 
   const attached = new Set(note.sessions?.map((s) => s.id));
@@ -276,12 +277,14 @@ export function Sessions({ note, onChanged }) {
       </div>
       {picking && (
         <ul className="session-picker">
-          {catalog?.sessions.filter((s) => !attached.has(s.id)).map((s) => (
+          {catalog && [...pinned.filter((id) => !catalog.sessions.some((s) => s.id === id)).map((id) => ({ id, title: 'Former orchestrator session' })),
+            ...catalog.sessions].filter((s) => !attached.has(s.id)).map((s) => (
             <li key={s.id}>
               <a onClick={() => attach(s)}>{s.title}</a>
-              <span className="muted"> · {short(s.id)} · {when(s.updated)}</span>
+              <span className="muted"> · {short(s.id)}{s.updated && ` · ${when(s.updated)}`}</span>
             </li>
-          )) ?? <li className="muted">Loading…</li>}
+          ))}
+          {!catalog && <li className="muted">Loading…</li>}
         </ul>
       )}
       {chat && (

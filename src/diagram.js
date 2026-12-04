@@ -2,7 +2,7 @@
 // every change rewrites the file through agent-bridge.mjs, so it only saves under `npm run dev`.
 // Each operation takes the raw file content and returns a new one; positions live on the page that shows them.
 
-export const SDD_BRIDGE = 'http://127.0.0.1:5182/sdd';
+export const DIAGRAM_BRIDGE = 'http://127.0.0.1:5182/diagram';
 // Node kinds created from the diagram toolbar, and their empty value. PRD and ADR must state a why.
 export const NEW_KINDS = {
   PRD: { text: '', why: '' }, ADR: { text: '', why: '' }, PLAN: { text: '', why: '' },
@@ -14,6 +14,8 @@ export const NEW_KINDS = {
   CMD: { text: '', cmd: '', status: [] },
   // A UML entity (class box): no status, only properties [name, type] and optional methods [signature, note]. Its id keeps a DSL prefix (BENT-, DBT-, FDTO-…).
   UML: { type: 'uml', text: '', properties: [['id', 'uuid']] },
+  // A free note, as on the WIP board: a title on the card, its body and agent sessions in its page (note-pages.mjs).
+  NOTE: { title: 'New note' },
 };
 // The id prefix a toolbar kind creates (UML boxes start as back-end entities; rename to DBT-, FDTO-… as needed).
 export const prefixOf = (kind) => (kind === 'UML' ? 'BENT' : kind);
@@ -67,6 +69,14 @@ export const ops = {
     const next = clone(raw);
     const page = pageOf(next, pageId);
     page.sides = { ...page.sides, [rel]: { ...page.sides?.[rel], [end]: side } };
+    return next;
+  },
+  // An area of this page (page.areas[id] = { title, x, y, width, height }): patched, or removed with null.
+  area: (raw, pageId, id, patch) => {
+    const next = clone(raw);
+    const page = pageOf(next, pageId);
+    page.areas = { ...page.areas, [id]: patch && { ...page.areas?.[id], ...patch } };
+    if (!patch) delete page.areas[id];
     return next;
   },
   move: (raw, pageId, moves) => {
@@ -223,10 +233,10 @@ export const ops = {
   },
 };
 
-export const loadSdd = (file) => fetch(`${SDD_BRIDGE}?file=${encodeURIComponent(file)}`)
+export const loadDiagram = (file) => fetch(`${DIAGRAM_BRIDGE}?file=${encodeURIComponent(file)}`)
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`bridge answered ${r.status}`))));
 
 // ponytail: last write wins, like the board; two tabs editing one file overwrite each other.
-export const saveSdd = (file, raw) => fetch(`${SDD_BRIDGE}?file=${encodeURIComponent(file)}`, {
+export const saveDiagram = (file, raw) => fetch(`${DIAGRAM_BRIDGE}?file=${encodeURIComponent(file)}`, {
   method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(raw),
 }).then((r) => (r.ok ? null : r.text().then((t) => Promise.reject(new Error(t || `save failed: ${r.status}`)))));

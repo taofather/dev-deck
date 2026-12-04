@@ -53,7 +53,7 @@ Builds the React Flow bundle to `dist/` and compiles the complete Hugo site to `
 │   └── example/            # Sample documentation pages
 ├── layouts/                # Hugo theme overrides and shortcodes
 ├── src/                    # React Flow application
-│   ├── Board.jsx           # Editable WIP board component
+│   ├── Note.jsx            # Note panel: page body, labels, properties
 │   ├── main.jsx            # React Flow diagram application entry
 │   ├── styles.css          # React Flow layout styling
 │   └── content/            # JavaScript diagram definitions
