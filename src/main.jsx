@@ -1729,9 +1729,12 @@ function App() {
           setMenu(''); // the sidebar stays, folded
           setPanelFolded(false);
         }}>⛶</button>
-      {/* In full screen, » leaves it (back to the side panel) instead of folding the only thing on screen. */}
-      <button className="fold-toggle panel-fold" title={panelMax ? 'Exit full screen (Esc)' : panelFolded ? 'Unfold panel' : 'Fold panel'}
-        onClick={panelMax ? () => setPanelMax(false) : foldPanel}>
+      {/* In full screen, » leaves it and folds the panel: back to the canvas. Esc leaves it with the side panel open. */}
+      <button className="fold-toggle panel-fold" title={panelMax ? 'Exit full screen and fold panel' : panelFolded ? 'Unfold panel' : 'Fold panel'}
+        onClick={panelMax ? () => {
+          setPanelMax(false);
+          setPanelFolded(true);
+        } : foldPanel}>
         {panelFolded ? '«' : '»'}
       </button>
       <nav className="sidebar">
