@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { LinearClient } from '@linear/sdk';
 import { basename, dirname, relative, resolve, sep } from 'node:path';
-import { addSession, boards, loadPages, movePage, noteContext, noteOf, readBoard, saveBody, saveTags, saveTitle } from './note-pages.mjs';
+import { addSession, boards, loadPages, movePage, noteContext, noteOf, readBoard, saveBody, saveReview, saveTags, saveTitle } from './note-pages.mjs';
 import { ops } from './src/SddEdit.js';
 import { AGENT_ROOT, agent } from './src/agent-bridges/index.mjs';
 
@@ -108,7 +108,8 @@ const runs = new Map();
 // Runs the agent in cwd as run <id>, buffering its events for /stream.
 // turn { prompt, session, isNew, title }: see src/agent-bridges/index.mjs.
 // meta { label, href, prompt }: what GET /runs shows in the corner status (src/agent-status.js).
-function start(id, turn, cwd, meta) {
+// onEnd(texts): awaited before `done` on a run without error; its { text } joins the chat (a saved review's link).
+function start(id, turn, cwd, meta, onEnd) {
   const run = { ...meta, started: Date.now(), last: '', events: [], done: false, listeners: new Set() };
   runs.set(id, run);
   const emit = (ev) => {
@@ -117,8 +118,13 @@ function start(id, turn, cwd, meta) {
     if (ev.tool) run.last = `${ev.tool} ${ev.target}`;
     for (const res of run.listeners) res.write(`data: ${JSON.stringify(ev)}\n\n`);
   };
-  const finish = (error) => {
-    if (run.done) return;
+  const finish = async (error) => {
+    if (run.done || run.ending) return;
+    run.ending = true;
+    if (!error && onEnd) {
+      const ev = await onEnd(run.events.filter((e) => e.text).map((e) => e.text).join('\n')).catch((e) => ({ error: e.message }));
+      if (ev) emit(ev);
+    }
     emit({ done: true, error });
     run.done = true;
     run.error = error;
@@ -423,7 +429,8 @@ createServer((req, res) => {
           b.newSession = session;
         }
         // dev-deck outside AGENT_ROOT: each driver gives the agent access to it (claude: --add-dir).
-        const emit = start(b.run, turn, AGENT_ROOT, { label: ctx.note.title, href: `/diagrams/#/${ctx.note.where.id}/${ctx.note.where.pageId}/${b.note}`, prompt: b.message });
+        const emit = start(b.run, turn, AGENT_ROOT, { label: ctx.note.title, href: `/diagrams/#/${ctx.note.where.id}/${ctx.note.where.pageId}/${b.note}`, prompt: b.message },
+          (text) => saveReview(b.note, text).then((url) => url && { text: `📄 Review saved: [${url}](${url})` }));
         if (b.newSession) emit({ session: b.newSession });
         res.writeHead(202).end();
       } catch (err) {

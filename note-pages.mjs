@@ -165,6 +165,23 @@ export async function noteContext(id) {
   return note && { note, file: page && `${DIR}/${page.file}`, body: page?.body ?? '' };
 }
 
+// A `<unified-review slug="…">` block in an agent reply (.dev-deck/skills/unified-review) becomes a page in the
+// note's board folder: <YYYYMMDD>-<slug>.md, -2, -3… when taken. The block holds the whole file, front matter
+// included; a `board:` key is dropped, it would make the review a note page. Returns its url, or null without a block.
+const REVIEW = /^<unified-review slug="([\w-]+)">\n([\s\S]*?)\n<\/unified-review>$/m;
+export async function saveReview(id, text) {
+  const m = text.match(REVIEW);
+  const note = m && (await noteOf(id));
+  if (!note) return null;
+  const dir = note.where.dir ? `${note.where.dir}/` : '';
+  const base = `${new Date().toISOString().slice(0, 10).replaceAll('-', '')}-${m[1].slice(0, 60)}`;
+  let file = `${dir}${base}.md`;
+  for (let i = 2; existsSync(`${DIR}/${file}`); i++) file = `${dir}${base}-${i}.md`;
+  const body = m[2].trim().replace(FM, (all, fm, rest) => `---\n${fm.replace(/^board:.*\n?/m, '')}\n---\n${rest}`);
+  await writeAtomic(`${DIR}/${file}`, `${FM.test(body) ? body : `---\ntitle: ${JSON.stringify(m[1])}\ntags: [wip, review]\n---\n\n${body}`}\n`);
+  return pageUrl(file);
+}
+
 export { noteOf };
 
 // A note moved to another board: its page goes to that board's folder (no page, nothing to move). A name already
