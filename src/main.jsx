@@ -12,7 +12,7 @@ import { ENVS, ID, NEST_LABEL, NEW_KINDS, OP_STATES, SIDES, isUml, loadDiagram, 
 const POSITIONS = { right: Position.Right, bottom: Position.Bottom, left: Position.Left, top: Position.Top };
 import { BRIDGE as WIP, FROM, KeyValues, Labels, NoteAside, PageBody, Stickies, Status, labelsOf, moveNote, noteMatches, notesOf, stateOf, useDark } from './Note.jsx';
 import { CycleIssues } from './Linear.jsx';
-import { Sessions, openEntry, rememberVisit, useTimeline } from './Sessions.jsx';
+import { Sessions, keyOf, openEntry, rememberVisit, useTimeline } from './Sessions.jsx';
 import { EntityDocs, ResumeModal } from './Resume.jsx';
 
 // Colors follow AGENTS.md: blue frontend, red backend, purple database.
@@ -1381,14 +1381,47 @@ function useFold(key, initial) {
 // Grid columns: folded sides shrink to a strip; the WIP board widens the sidebar (Linear list). The panel is one width everywhere.
 // The right panel is wide on purpose: note editor and Claude chat, entity docs with column tables.
 const FOLDED_W = '36px';
-// Sidebar menu options: [key, icon, label]. Linear lists the current cycle and lives on the WIP board.
-const MENUS = [['browse', '☰', 'Browse'], ['linear', '◷', 'Linear']];
+// Sidebar menu options: [key, icon, label]. History: the timeline (Sessions.jsx); Linear: the current cycle.
+const HOVER_OPEN_MS = 1000;
+const MENUS = [['history', '✍️', 'History'], ['browse', '☰', 'Browse'], ['linear', '◷', 'Linear']];
 
-const columnsOf = ({ focus, folded, panelFolded, panelMax, linear }) => (focus || panelMax ? '1fr' : [
-  folded ? FOLDED_W : linear ? '380px' : '240px',
-  '1fr',
-  panelFolded ? FOLDED_W : '680px',
-].join(' '));
+// Full screen keeps the sidebar and drops the canvas: sidebar, then the panel.
+const columnsOf = ({ focus, folded, panelFolded, panelMax, wide }) => {
+  const side = folded ? FOLDED_W : wide ? '380px' : '240px';
+  return focus ? '1fr' : panelMax ? `${side} 1fr` : [side, '1fr', panelFolded ? FOLDED_W : '680px'].join(' ');
+};
+
+// The timeline as miniatures, newest first: a node's card (kind colour, title, text, diagram) when the entry points at
+// one in a diagram, else its title and URL. 💬 marks a conversation. A click goes there.
+function History({ timeline }) {
+  if (!timeline.list.length) return <p className="muted">Nothing yet: nodes you open and agent conversations show here.</p>;
+  return (
+    <ul className="history">
+      {timeline.list.map((e, i) => {
+        const [, docId, , id] = decodeURIComponent(e.href.split('#')[1] ?? '').split('/');
+        const d = e.href.startsWith('/diagrams/') && docs.find((x) => x.id === docId);
+        const v = d && id ? d.raw?.entities?.[id] : undefined;
+        const text = typeof v === 'string' ? v : v?.text;
+        // A WIP board note's id says nothing of its kind: badged as the note panel does.
+        const [label, color] = d && d.pages.some((p) => p.board) ? ['WIP note', 'var(--color-dark-green-600)'] : [DIMENSIONS[dimOf(id)].label, colorOf(id)];
+        return (
+          <li key={keyOf(e)} className={i === timeline.at ? 'current' : ''} title={e.href} onClick={() => openEntry(e)}>
+            {v !== undefined ? (
+              <div className="history-card" style={{ borderLeftColor: color }}>
+                <div><span className="badge" style={{ background: color }}>{label}</span>{e.session && ' 💬'}</div>
+                <strong>{v?.title ?? id}</strong>
+                {text && <p>{text.length > 90 ? `${text.slice(0, 90)}…` : text}</p>}
+                <span className="muted">{d.title}</span>
+              </div>
+            ) : (
+              <div className="history-url">{e.session && '💬 '}{e.title}<span className="muted">{e.href}</span></div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function App() {
   const [route, setRoute] = useState(parseHash);
@@ -1410,6 +1443,7 @@ function App() {
     } catch {}
   };
   const folded = !menu;
+  const hoverOpen = useRef(null);
   // Opens folded unless the URL names a node (as the effect below keeps it): the canvas has its final width
   // when React Flow first fits the view, which it does once.
   const [panelFolded, foldPanel, setPanelFolded] = useFold('panel-folded', !parseHash().entity);
@@ -1499,20 +1533,16 @@ function App() {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, file: doc.file }),
   }).then((r) => (r.ok ? (r.status === 204 ? null : r.json()) : r.text().then((t) => Promise.reject(new Error(t || (r.status === 404
     ? 'The bridge predates this route: restart npm run dev.' : `save failed: ${r.status}`))))));
-  // The timeline (Sessions.jsx): every node shown in the panel is a visit; its ‹ › (full screen) step through the same
-  // list as the agent drawer's, conversations included.
+  // The timeline (Sessions.jsx): every node shown in the panel is a visit. Listed in the sidebar's History, and
+  // stepped through by the agent drawer's ‹ ›.
   const timeline = useTimeline();
   useEffect(() => {
     if (panelFolded || !entity || entity.includes('~')) return;
     const e = doc.raw?.entities?.[entity];
     rememberVisit(location.pathname + location.hash, `${typeof e === 'object' && e?.title ? e.title : entity} · ${doc.title}`);
   }, [panelFolded, doc.id, page.id, entity]); // eslint-disable-line react-hooks/exhaustive-deps
-  const step = (by) => {
-    const e = timeline.entryAt(by);
-    if (e) openEntry(e);
-  };
-  // A route without a node (a page, or a former orchestrator's diagram reached by ‹ ›) has nothing to show in full
-  // screen: back to the diagram. Only on a route change, so ⛶ itself still opens.
+  // A route without a node (a page, or a former orchestrator's diagram reached from the history) has nothing to show
+  // in full screen: back to the diagram. Only on a route change, so ⛶ itself still opens.
   useEffect(() => {
     if (!entity) setPanelMax(false);
   }, [doc.id, page.id, entity]);
@@ -1649,7 +1679,10 @@ function App() {
   const home = window.reactflowHomes?.[doc.id];
   const i = doc.pages.indexOf(page);
   const [prev, next] = [doc.pages[i - 1], doc.pages[i + 1]];
-  const openMenu = setMenu;
+  const openMenu = (m) => {
+    clearTimeout(hoverOpen.current);
+    setMenu(m);
+  };
   const toggle = (d) => setHidden((h) => {
     const n = new Set(h);
     n.has(d) ? n.delete(d) : n.add(d);
@@ -1658,18 +1691,13 @@ function App() {
 
   return (
     <div className={['layout', focus && 'focus', folded && 'folded', panelFolded && 'panel-folded', panelMax && 'panel-max'].filter(Boolean).join(' ')}
-      style={{ gridTemplateColumns: columnsOf({ focus, folded, panelFolded, panelMax, linear: menu === 'linear' }) }}>
+      style={{ gridTemplateColumns: columnsOf({ focus, folded, panelFolded, panelMax, wide: menu === 'linear' || menu === 'history' }) }}>
       <button className="fold-toggle panel-max-toggle" title="Full screen panel"
         onClick={() => {
           setPanelMax(true);
+          setMenu(''); // the sidebar stays, folded
           setPanelFolded(false);
         }}>⛶</button>
-      {panelMax && (
-        <>
-          <button className="fold-toggle panel-prev" title="Older (history)" disabled={!timeline.list.length || timeline.at === timeline.list.length - 1} onClick={() => step(1)}>‹</button>
-          <button className="fold-toggle panel-next" title="Newer (history)" disabled={!timeline.list.length || timeline.at === 0} onClick={() => step(-1)}>›</button>
-        </>
-      )}
       {/* In full screen, » leaves it (back to the side panel) instead of folding the only thing on screen. */}
       <button className="fold-toggle panel-fold" title={panelMax ? 'Exit full screen (Esc)' : panelFolded ? 'Unfold panel' : 'Fold panel'}
         onClick={panelMax ? () => setPanelMax(false) : foldPanel}>
@@ -1678,12 +1706,16 @@ function App() {
       <nav className="sidebar">
         <div className="menu">
           {MENUS.map(([m, icon, label]) => (
-            <button key={m} className={menu === m ? 'on' : ''} title={label} onClick={() => openMenu(m)}>
+            <button key={m} className={menu === m ? 'on' : ''} title={label} onClick={() => openMenu(m)}
+              // Folded, resting the pointer 1s on an option opens it; leaving before cancels.
+              onMouseEnter={() => folded && (hoverOpen.current = setTimeout(() => openMenu(m), HOVER_OPEN_MS))}
+              onMouseLeave={() => clearTimeout(hoverOpen.current)}>
               {icon}{!folded && ` ${label}`}
             </button>
           ))}
           {!folded && <button className="fold" title="Fold menu" onClick={() => setMenu('')}>‹</button>}
         </div>
+        {menu === 'history' && <History timeline={timeline} />}
         {menu === 'browse' && (
           <>
             {home && <a className="back" href={home}>← Docs</a>}

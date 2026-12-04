@@ -355,8 +355,8 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 /* ⛶ Full screen panel (App panelMax): the panel alone, content in a centered column. */
 .reactflow-app .fold-toggle.panel-max-toggle { position: absolute; top: 8px; right: 36px; z-index: 5; float: none; }
 .reactflow-app .layout:is(.panel-folded, .focus, .panel-max) > .panel-max-toggle { display: none; }
-.reactflow-app .layout.panel-max > .sidebar, .reactflow-app .layout.panel-max > main { display: none; }
-.reactflow-app .layout.panel-max > .panel { border-left: 0; padding-inline: max(16px, calc((100% - 960px) / 2)); }
+.reactflow-app .layout.panel-max > main { display: none; }
+.reactflow-app .layout.panel-max > .panel { padding-inline: max(16px, calc((100% - 960px) / 2)); }
 /* Maximized WIP note: wider, labels/properties/move/related notes in a left column. */
 .reactflow-app .layout.panel-max > .panel.note-wide { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 40px; align-items: start; padding-inline: max(16px, calc((100% - 1280px) / 2)); }
 .reactflow-app .panel.note-wide .note-side { padding-top: 48px; min-width: 0; }
@@ -364,10 +364,17 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 .reactflow-app .panel.note-wide .note-main .panel-menu { margin-top: 16px; }
 .reactflow-app .layout.panel-max .session-log { max-height: max(300px, calc(100vh - 380px)); }
 .reactflow-app .layout.panel-max .session-chat textarea { min-height: 8.5em; }
-.reactflow-app .fold-toggle:is(.panel-prev, .panel-next) { position: absolute; top: 8px; z-index: 5; float: none; }
-.reactflow-app .fold-toggle.panel-prev { right: 67px; }
-.reactflow-app .fold-toggle.panel-next { right: 36px; }
-.reactflow-app .fold-toggle:is(.panel-prev, .panel-next):disabled { opacity: .35; cursor: default; }
+/* Sidebar History (History in main.jsx): the timeline as node miniatures, or a title and URL. */
+.reactflow-app .history { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.reactflow-app .history li { cursor: pointer; border-radius: 6px; }
+.reactflow-app .history li:hover { background: var(--color-neutral-100); }
+.reactflow-app .history li.current { outline: 2px solid var(--color-dark-green-600); }
+.reactflow-app .history-card { border: 1px solid var(--color-neutral-200); border-left-width: 4px; border-radius: 6px; padding: 6px 8px; background: var(--rf-surface); font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
+.reactflow-app .history-card .badge { font-size: 10px; }
+.reactflow-app .history-card strong { font-size: 13px; line-height: 1.3; }
+.reactflow-app .history-card p { margin: 0; color: var(--color-neutral-600); line-height: 1.3; }
+.reactflow-app .history-url { padding: 6px 8px; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; gap: 2px; word-break: break-all; }
+.reactflow-app .history-url .muted { font-weight: 400; font-size: 11px; }
 /* UML entity (_sdd.json type "uml"): a class box, name compartment over the properties. */
 .reactflow-app .card.uml { border-width: 5px 1px 1px; border-radius: 2px; }
 .reactflow-app .card.uml .card-label { text-align: center; padding-bottom: 4px; }
