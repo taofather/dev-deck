@@ -41,25 +41,77 @@ const storeChat = (key, chat) => {
   } catch {}
 };
 
-// Every agent conversation seen in any panel (diagram node, Hugo page), newest activity first:
-// [{ session, file, title, href, at }]. file binds it to what it edits (a docs .md, an _sdd/_ops.json, `wip:<note>`);
-// href is where it was first open, so the drawer's ‹ › (src/page-agent.jsx) can go back there.
+// The timeline behind both ‹ › pairs (the agent drawer, src/page-agent.jsx, and the full-screen panel, main.jsx), newest
+// first. Two kinds of entry, in this browser's localStorage:
+// - a conversation: { session, file, diagram?, title, href, at }. file is what it edits (a docs .md, `wip:<node id>`,
+//   with diagram the file holding that node; none for a WIP board note); href is where it was first open.
+// - a node visit: { href, title, at }, each node shown in the diagram panel.
+// useTimeline adds, after them, the sessions recorded in docs that this browser has not seen (GET /sessions/recorded).
 const RECENT = 'agent-recent';
+const CURSOR = 'agent-recent-at'; // the key of the entry ‹ › last opened
 export const recentSessions = () => loadChat(RECENT) ?? [];
-// touch: new activity, moves it first; otherwise only its title and place are updated, so stepping through the
-// list with ‹ › does not reorder it.
-export const forgetSession = (entry) => {
-  storeChat(RECENT, recentSessions().filter((e) => e.session !== entry.session || e.file !== entry.file));
+export const keyOf = (e) => (e.session ? `${e.session} ${e.file}` : e.href);
+const here = () => location.pathname + location.hash;
+// At most 40 conversations and 30 visits: clicking around a board must not push the conversations out.
+const store = (list) => {
+  const n = { s: 0, v: 0 };
+  storeChat(RECENT, list.filter((e) => (e.session ? ++n.s <= 40 : ++n.v <= 30)));
   window.dispatchEvent(new Event(RECENT));
 };
+export const forgetSession = (entry) => store(recentSessions().filter((e) => keyOf(e) !== keyOf(entry)));
+// touch: new activity, moves it first; otherwise only its title and place are updated, so stepping through the
+// list with ‹ › does not reorder it.
 export function rememberSession(entry, touch) {
   const list = recentSessions();
   const old = list.find((e) => e.session === entry.session && e.file === entry.file); // a session may serve several files
   // href: where it was first open, its home; the drawer may show it elsewhere without moving it.
-  const next = { ...old, ...entry, href: old?.href ?? location.pathname + location.hash, at: touch || !old ? new Date().toISOString() : old.at };
+  const next = { ...old, ...entry, href: old?.href ?? here(), at: touch || !old ? new Date().toISOString() : old.at };
   const rest = list.filter((e) => e !== old);
-  storeChat(RECENT, (touch || !old ? [next, ...rest] : list.map((e) => (e === old ? next : e))).slice(0, 40));
-  window.dispatchEvent(new Event(RECENT));
+  store(touch || !old ? [next, ...rest] : list.map((e) => (e === old ? next : e)));
+}
+// A node shown in the panel. Reached by ‹ ›, it keeps its place in the list.
+export function rememberVisit(href, title) {
+  const list = recentSessions();
+  const cursor = localStorage.getItem(CURSOR);
+  if (list.some((e) => keyOf(e) === cursor && e.href === href)) return;
+  localStorage.setItem(CURSOR, href);
+  store([{ href, title, at: new Date().toISOString() }, ...list.filter((e) => e.session || e.href !== href)]);
+}
+// Goes back to an entry's place; a node conversation becomes that node's open chat (the panel's Sessions show it).
+export function openEntry(e) {
+  localStorage.setItem(CURSOR, keyOf(e));
+  if (e.file?.startsWith('wip:')) storeChat('wip-chat', { note: e.file.slice(4), session: e.session, log: [], run: null });
+  if (e.href !== here()) location.href = e.href;
+  else window.dispatchEvent(new Event(RECENT));
+}
+
+// Fetched once per page load: the bridge reads every page and diagram for it.
+let recorded;
+export function useTimeline() {
+  const [, bump] = useState(0);
+  const [found, setFound] = useState([]);
+  useEffect(() => {
+    const update = () => bump((n) => n + 1);
+    addEventListener(RECENT, update);
+    addEventListener('storage', update); // other tabs
+    addEventListener('hashchange', update);
+    recorded ??= fetch(`${BRIDGE}/sessions/recorded`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    recorded.then(setFound);
+    return () => {
+      removeEventListener(RECENT, update);
+      removeEventListener('storage', update);
+      removeEventListener('hashchange', update);
+    };
+  }, []);
+  const local = recentSessions();
+  const seen = new Set(local.map((e) => e.session));
+  const list = [...local, ...found.filter((e) => !seen.has(e.session) && seen.add(e.session)).sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''))];
+  const cursor = localStorage.getItem(CURSOR);
+  let at = list.findIndex((e) => keyOf(e) === cursor && e.href === here());
+  if (at < 0) at = list.findIndex((e) => !e.session && e.href === here());
+  // Newest first: ‹ (by 1) goes to an older entry, › (by -1) to a newer one; from elsewhere, both open the newest.
+  const entryAt = (by) => list[at < 0 ? 0 : at + by];
+  return { list, at, entryAt };
 }
 export const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 export const short = (id) => id.slice(0, 8);
@@ -196,15 +248,15 @@ export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose, nam
           : <div key={i} className={`msg ${role}`}>{role === 'tool' ? `🔧 ${text}` : text}</div>))}
         {!chat.log.length && <p className="muted">{chat.session ? 'Loading history…' : emptyHint}</p>}
       </div>
-      <textarea rows={3} value={input} disabled={!!chat.run} placeholder="Message the agent (Enter to send, Shift+Enter for a new line)"
+      {onSend && <textarea rows={3} value={input} disabled={!!chat.run} placeholder="Message the agent (Enter to send, Shift+Enter for a new line)"
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             onSend();
           }
-        }} />
-      {chat.session && <p className="muted session-hint">⚠️ Don't resume it in a terminal while a run here is going.</p>}
+        }} />}
+      {onSend && chat.session && <p className="muted session-hint">⚠️ Don't resume it in a terminal while a run here is going.</p>}
     </div>
   );
 }
@@ -217,7 +269,7 @@ export function Sessions({ note, file, onChanged, pinned = [] }) {
   const [picking, setPicking] = useState(false);
   const [copied, setCopied] = useState(null);
   const { chat, setChat, send: post, loadHistory } = useRunChat('wip-chat', note.id, (ev) => (ev.session || ev.done) && onChanged(),
-    { file: `wip:${note.id}`, title: note.title });
+    { file: `wip:${note.id}`, diagram: file, title: note.title });
   const [input, setInput] = useState('');
 
   useEffect(() => {

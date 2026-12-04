@@ -1,12 +1,13 @@
 // Agent drawer on every page of `hugo server` (layouts/_partials/custom/head-end.html), opened from the navbar's 🤖.
-// Tabs: the page's own .md (<meta name="page-agent-file">, /page/chat, recorded in its front matter) and 🕘 Sessions,
-// the list of every conversation (rememberSession in Sessions.jsx). Diagram nodes chat in the diagram's panel.
-// ‹ › step through that list: each session goes back to where it was first open (a Hugo page, a diagram, the WIP board).
+// Tabs: 🕘 History (the timeline of Sessions.jsx useTimeline: nodes visited and every conversation), the page's own .md
+// (<meta name="page-agent-file">, /page/chat, recorded in its front matter), and the conversation opened from the
+// history: another page's, or a diagram node's (NodeChat).
+// ‹ › step through it, as the full-screen panel's ‹ › do (main.jsx): each entry goes back to its place.
 // The drawer state lives in localStorage, so it stays open across pages, reloads and tabs.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { BRIDGE, ChatLog, forgetSession, recentSessions, resumeCommand, short, useRunChat, when } from './Sessions.jsx';
+import { BRIDGE, ChatLog, forgetSession, keyOf, openEntry, resumeCommand, short, useRunChat, useTimeline, when } from './Sessions.jsx';
 
 const KEY = 'page-agent';
 const LIST = 'sessions';
@@ -23,23 +24,10 @@ const save = (ui) => {
   } catch {}
 };
 const get = (path) => fetch(`${BRIDGE}${path}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`bridge answered ${r.status}`))));
-const icon = (file) => (file.startsWith('wip:') ? '📝' : file.endsWith('_ops.json') ? '⚙️' : file.endsWith('.json') ? '🧭' : '📄');
-const label = (file) => (file.startsWith('wip:') ? 'WIP note' : file.endsWith('_ops.json') ? 'Ops' : file.endsWith('.json') ? 'Diagram' : 'Page');
-const here = () => location.pathname + location.hash;
-
-function useRecent() {
-  const [list, setList] = useState(recentSessions);
-  useEffect(() => {
-    const update = () => setList(recentSessions());
-    window.addEventListener('agent-recent', update);
-    window.addEventListener('storage', update); // other tabs
-    return () => {
-      window.removeEventListener('agent-recent', update);
-      window.removeEventListener('storage', update);
-    };
-  }, []);
-  return list;
-}
+// A timeline entry (Sessions.jsx useTimeline): a node visit has no file.
+const icon = (file) => (!file ? '🔎' : file.startsWith('wip:') ? '📝' : file.endsWith('.json') ? '🧭' : '📄');
+const label = (file) => (!file ? 'Visit' : file.startsWith('wip:') ? 'Node' : file.endsWith('.json') ? 'Former orchestrator' : 'Page');
+const NODE = 'node';
 
 // The page's one conversation: its id lives in the page's front matter (`agent_session`), written by the bridge on the
 // first message (POST /page/chat), so every browser and the agent's resume command find the same conversation.
@@ -113,6 +101,54 @@ function PageChat({ file, page, onReload }) {
   );
 }
 
+// A diagram node's conversation (a WIP note or any node with a page), shown in the drawer: the same open chat
+// ('wip-chat') as the node's own panel, posting to /wip/chat with the node's diagram.
+function NodeChat({ entry }) {
+  const id = entry.file.slice(4);
+  const { chat, setChat, send: post, loadHistory } = useRunChat('wip-chat', id, null, { file: entry.file, diagram: entry.diagram, title: entry.title });
+  const [input, setInput] = useState('');
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    if (chat?.run || chat?.session === entry.session) return;
+    setChat({ note: id, session: entry.session, log: [], run: null });
+    loadHistory(entry.session).catch((e) => setError(e.message));
+  }, [id, entry.session]); // eslint-disable-line react-hooks/exhaustive-deps
+  const send = () => {
+    const message = input.trim();
+    if (!message || !chat || chat.run) return;
+    setInput('');
+    post('/wip/chat', { note: id, session: chat.session ?? undefined, file: entry.diagram, href: entry.href }, message);
+  };
+  return (
+    <section className="sessions">
+      <h2>{entry.title}</h2>
+      <p className="muted">Node <code>{id}</code>{entry.diagram && <> of <code>{entry.diagram}</code></>} · <a onClick={() => openEntry(entry)}>↗ Open the node</a></p>
+      {error && <p className="board-error">{error}</p>}
+      {chat && <ChatLog chat={chat} input={input} setInput={setInput} onSend={send} />}
+    </section>
+  );
+}
+
+// A diagram's former orchestrator conversation: no route chats with it any more (agent-bridge.mjs keeps the record as
+// history), so its transcript shows read-only. Attach it to a node (its panel's "Attach existing") to continue it.
+function FormerChat({ entry }) {
+  const { chat, setChat, loadHistory } = useRunChat(`former:${entry.session}`, entry.session, null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    setChat({ note: entry.session, session: entry.session, log: [], run: null });
+    loadHistory(entry.session).catch((e) => setError(e.message));
+  }, [entry.session]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <section className="sessions">
+      <h2>{entry.title}</h2>
+      <p className="muted">Former orchestrator of <code>{entry.file}</code>, read-only: attach it to a node to continue it.
+        {' '}<a onClick={() => openEntry(entry)}>↗ Open the diagram</a></p>
+      {error && <p className="board-error">{error}</p>}
+      {chat && <ChatLog chat={chat} />}
+    </section>
+  );
+}
+
 function PageAgent({ file, navbar }) {
   const [ui, setUiState] = useState(() => ({ open: false, tab: file ?? LIST, ...load() }));
   const setUi = (next) => {
@@ -125,33 +161,34 @@ function PageAgent({ file, navbar }) {
     html.classList.toggle('page-agent-open', ui.open);
     html.classList.toggle('page-agent-wide', ui.open && !!ui.wide);
   }, [ui.open, ui.wide]);
-  const recent = useRecent();
+  const { list, at, entryAt } = useTimeline();
   const [data, setData] = useState({}); // file → GET /page
   const [error, setError] = useState(null);
   const loadFile = (f) => get(`/page?file=${encodeURIComponent(f)}`)
     .then((d) => setData((x) => ({ ...x, [f]: d })))
     .catch((e) => setError(`${f}: ${e.message}. The agent needs the local bridge: npm run dev.`));
 
-  const files = file ? [file] : [];
+  // This page's file, and another page's whose conversation was opened from the list.
+  const files = [...new Set([file, ui.tab?.endsWith('.md') && ui.tab].filter(Boolean))];
   useEffect(() => {
     if (ui.open) files.filter((f) => !data[f]).forEach(loadFile);
   }, [ui.open, files.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const tab = files.includes(ui.tab) ? ui.tab : LIST;
+  const tab = files.includes(ui.tab) || (ui.tab === NODE && ui.entry) ? ui.tab : LIST;
   const d = data[tab];
-  const session = tab === LIST ? null : d?.session?.id;
-  const at = recent.findIndex((e) => e.session === session && e.file === tab);
-  // Opens a session where it was first open: its file's tab, and its page or diagram when that is elsewhere.
-  const go = (e) => {
-    // A WIP note keeps one open chat for the board (Sessions.jsx): make it this session, the note aside shows it.
-    if (e.file.startsWith('wip:')) localStorage.setItem('wip-chat', JSON.stringify({ note: e.file.slice(4), session: e.session, log: [], run: null }));
-    setUi({ ...ui, open: true, tab: e.file.endsWith('.md') ? e.file : LIST });
-    if (e.href !== here()) location.href = e.href;
+  // A conversation shows here, in its tab; a visit or a former orchestrator only has its place to go to.
+  const show = (e, more) => {
+    if (e.file?.startsWith('wip:') || (e.file?.endsWith('.json') && e.session)) return setUi({ ...ui, ...more, tab: NODE, entry: e });
+    if (e.file?.endsWith('.md')) return setUi({ ...ui, ...more, tab: e.file });
+    more && setUi({ ...ui, ...more });
+    openEntry(e);
   };
-  // The list is newest first: ‹ goes to an older session, › to a newer one; from elsewhere, both open the newest.
+  // ‹ ›: back to the entry's place, its conversation open in the drawer.
   const step = (by) => {
-    const e = recent[at < 0 ? 0 : at + by];
-    if (e) go(e);
+    const e = entryAt(by);
+    if (!e) return;
+    show(e, { open: true });
+    if (e.file?.startsWith('wip:') || e.file?.endsWith('.json') || e.file?.endsWith('.md')) openEntry(e); // show() went there for the others
   };
 
   const toggle = <button className="page-agent-toggle" title="Agent sessions" onClick={() => setUi({ ...ui, open: !ui.open })}>🤖 Agent</button>;
@@ -161,35 +198,41 @@ function PageAgent({ file, navbar }) {
       {ui.open && (
         <aside className="page-agent-drawer">
           <div className="menu panel-menu">
-            <button title="Older session" disabled={!recent.length || at === recent.length - 1} onClick={() => step(1)}>‹</button>
-            <button title="Newer session" disabled={!recent.length || at === 0} onClick={() => step(-1)}>›</button>
-            <button className={tab === LIST ? 'on' : ''} onClick={() => setUi({ ...ui, tab: LIST })}>🕘 Sessions</button>
+            <button title="Older" disabled={!list.length || at === list.length - 1} onClick={() => step(1)}>‹</button>
+            <button title="Newer" disabled={!list.length || at === 0} onClick={() => step(-1)}>›</button>
+            <button className={tab === LIST ? 'on' : ''} onClick={() => setUi({ ...ui, tab: LIST })}>🕘 History</button>
             {files.map((f) => (
               <button key={f} className={tab === f ? 'on' : ''} title={f} onClick={() => setUi({ ...ui, tab: f })}>
-                {icon(f)} {f === file ? 'Page' : label(f)}
+                📄 {f === file ? 'Page' : data[f]?.title ?? 'Page'}
               </button>
             ))}
+            {ui.entry && <button className={tab === NODE ? 'on' : ''} title={ui.entry.file} onClick={() => setUi({ ...ui, tab: NODE })}>{ui.entry.file?.endsWith('.json') ? '🧭 Former' : '📝 Node'}</button>}
             <button className="page-agent-close" title={ui.wide ? 'Narrow' : 'Expand'} onClick={() => setUi({ ...ui, wide: !ui.wide })}>{ui.wide ? '⇥' : '⇤'}</button>
             <button title="Close" onClick={() => setUi({ ...ui, open: false })}>✕</button>
           </div>
           {error && <p className="board-error">{error}</p>}
           {tab === LIST && (
             <section className="sessions">
-              <h2>Agent sessions</h2>
-              {recent.length ? (
+              <h2>History</h2>
+              <p className="muted">Nodes visited and agent conversations, newest first; then the ones recorded in docs. ‹ › step through it.</p>
+              {list.length ? (
                 <ul className="session-list">
-                  {recent.map((e) => (
-                    <li key={`${e.session} ${e.file}`} className={e.session === session && e.file === tab ? 'current' : ''}>
-                      <div className="session-name"><a onClick={() => go(e)}>{icon(e.file)} {e.title}</a>
+                  {list.map((e, i) => (
+                    <li key={keyOf(e)} className={i === at ? 'current' : ''}>
+                      <div className="session-name"><a onClick={() => show(e)}>{icon(e.file)} {e.title}</a>
+                        {e.session && <a title="Go to its place" onClick={() => openEntry(e)}> ↗</a>}
                         <button className="page-agent-close" title="Forget this entry (the session itself stays)" onClick={() => forgetSession(e)}>✕</button></div>
-                      <div className="muted session-when">{label(e.file)} · {short(e.session)} · active {when(e.at)} · {e.href}</div>
+                      <div className="muted session-when">{label(e.file)}{e.session && ` · ${short(e.session)}`} · {when(e.at)} · {e.href}</div>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="muted">No conversation yet. Sessions appear here once opened in a page, a diagram or a WIP note.</p>}
+              ) : <p className="muted">Nothing yet. Nodes and conversations appear here once opened.</p>}
             </section>
           )}
-          {d && tab !== LIST && <PageChat key={tab} file={tab} page={d} onReload={() => loadFile(tab)} />}
+          {d && tab !== LIST && tab !== NODE && <PageChat key={tab} file={tab} page={d} onReload={() => loadFile(tab)} />}
+          {tab === NODE && (ui.entry.file?.endsWith('.json')
+            ? <FormerChat key={keyOf(ui.entry)} entry={ui.entry} />
+            : <NodeChat key={keyOf(ui.entry)} entry={ui.entry} />)}
         </aside>
       )}
     </>

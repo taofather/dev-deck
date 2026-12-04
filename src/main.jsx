@@ -12,7 +12,7 @@ import { ENVS, ID, NEST_LABEL, NEW_KINDS, OP_STATES, SIDES, isUml, loadDiagram, 
 const POSITIONS = { right: Position.Right, bottom: Position.Bottom, left: Position.Left, top: Position.Top };
 import { BRIDGE as WIP, FROM, KeyValues, Labels, NoteAside, PageBody, Stickies, Status, labelsOf, moveNote, noteMatches, notesOf, stateOf, useDark } from './Note.jsx';
 import { CycleIssues } from './Linear.jsx';
-import { Sessions } from './Sessions.jsx';
+import { Sessions, openEntry, rememberVisit, useTimeline } from './Sessions.jsx';
 import { EntityDocs, ResumeModal } from './Resume.jsx';
 
 // Colors follow AGENTS.md: blue frontend, red backend, purple database.
@@ -1499,34 +1499,23 @@ function App() {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, file: doc.file }),
   }).then((r) => (r.ok ? (r.status === 204 ? null : r.json()) : r.text().then((t) => Promise.reject(new Error(t || (r.status === 404
     ? 'The bridge predates this route: restart npm run dev.' : `save failed: ${r.status}`))))));
-  // RecentVisitedNodes: hash routes of the nodes shown in full screen, browser-history style (a new visit drops the
-  // forward branch). Kept in sessionStorage: survives reloads, one stack per tab. Prev/Next move the cursor `at`.
-  const [visits, setVisits] = useState(() => {
-    try {
-      const v = JSON.parse(sessionStorage.getItem('recent-visited-nodes'));
-      if (Array.isArray(v?.stack) && Number.isInteger(v.at)) return v;
-    } catch {}
-    return { stack: [], at: -1 };
-  });
+  // The timeline (Sessions.jsx): every node shown in the panel is a visit; its ‹ › (full screen) step through the same
+  // list as the agent drawer's, conversations included.
+  const timeline = useTimeline();
   useEffect(() => {
-    try {
-      sessionStorage.setItem('recent-visited-nodes', JSON.stringify(visits));
-    } catch {}
-  }, [visits]);
-  useEffect(() => {
-    if (!panelMax || !entity) return;
-    setVisits(({ stack, at }) => {
-      if (stack[at] === location.hash) return { stack, at };
-      const next = [...stack.slice(0, at + 1), location.hash].slice(-50); // ponytail: capped at 50, raise if needed
-      return { stack: next, at: next.length - 1 };
-    });
-  }, [panelMax, doc.id, page.id, entity]);
-  // The cursor moves first: the hashchange comes later and finds stack[at] already equal to the hash, so no push.
-  const step = (d) => {
-    const at = visits.at + d;
-    setVisits({ ...visits, at });
-    location.hash = visits.stack[at];
+    if (panelFolded || !entity || entity.includes('~')) return;
+    const e = doc.raw?.entities?.[entity];
+    rememberVisit(location.pathname + location.hash, `${typeof e === 'object' && e?.title ? e.title : entity} · ${doc.title}`);
+  }, [panelFolded, doc.id, page.id, entity]); // eslint-disable-line react-hooks/exhaustive-deps
+  const step = (by) => {
+    const e = timeline.entryAt(by);
+    if (e) openEntry(e);
   };
+  // A route without a node (a page, or a former orchestrator's diagram reached by ‹ ›) has nothing to show in full
+  // screen: back to the diagram. Only on a route change, so ⛶ itself still opens.
+  useEffect(() => {
+    if (!entity) setPanelMax(false);
+  }, [doc.id, page.id, entity]);
   // Landing on a diagram page shows the canvas: the panel opens only for a node named in the URL, or on a click.
   useEffect(() => {
     setPanelFolded(!entity);
@@ -1677,8 +1666,8 @@ function App() {
         }}>⛶</button>
       {panelMax && (
         <>
-          <button className="fold-toggle panel-prev" title="Prev item" disabled={visits.at <= 0} onClick={() => step(-1)}>‹</button>
-          <button className="fold-toggle panel-next" title="Next item" disabled={visits.at >= visits.stack.length - 1} onClick={() => step(1)}>›</button>
+          <button className="fold-toggle panel-prev" title="Older (history)" disabled={!timeline.list.length || timeline.at === timeline.list.length - 1} onClick={() => step(1)}>‹</button>
+          <button className="fold-toggle panel-next" title="Newer (history)" disabled={!timeline.list.length || timeline.at === 0} onClick={() => step(-1)}>›</button>
         </>
       )}
       {/* In full screen, » leaves it (back to the side panel) instead of folding the only thing on screen. */}

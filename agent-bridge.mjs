@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { LinearClient } from '@linear/sdk';
 import { basename, dirname, relative, resolve, sep } from 'node:path';
-import { addSession, boards, loadPages, movePage, noteContext, noteOf, readBoard, renameNode, saveBody, saveReview, saveTags, saveTitle } from './note-pages.mjs';
+import { addSession, boards, loadPages, movePage, noteContext, noteOf, readBoard, recordedSessions, renameNode, saveBody, saveReview, saveTags, saveTitle } from './note-pages.mjs';
 import { ID, ops } from './src/diagram.js';
 import { AGENT_ROOT, agent } from './src/agent-bridges/index.mjs';
 
@@ -370,6 +370,10 @@ createServer((req, res) => {
     return agent.listSessions()
       .then((sessions) => json(res, { root: AGENT_ROOT, agent: { name: agent.name, label: agent.label, resume: agent.resume }, sessions }))
       .catch((err) => res.writeHead(500).end(err.message));
+  }
+  // Every session recorded in docs (note-pages.mjs recordedSessions), for the ‹ › timeline.
+  if (url.pathname === '/sessions/recorded' && req.method === 'GET') {
+    return recordedSessions().then((list) => json(res, list)).catch((err) => res.writeHead(500).end(err.message));
   }
   if (url.pathname === '/wip/session' && req.method === 'GET') {
     return agent.transcript(url.searchParams.get('id'))

@@ -11,7 +11,7 @@
 // diagram's _nodes/ folder: <id>.md, found by its `node: <id>` front matter (ids are unique per file only).
 // Every export takes the diagram `file` (relative to the dev-deck) after the id; without it, the WIP boards.
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { glob, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { basename, dirname, relative, resolve } from 'node:path';
 
 const ROOT = import.meta.dirname;
@@ -42,7 +42,8 @@ async function noteOf(id, file) {
     const doc = await readBoard(file).catch(() => ({}));
     const e = doc.entities?.[id];
     if (e === undefined) return null;
-    const where = { ...nodesOf(file), id: doc.id, pageId: doc.pages?.[0]?.id ?? 'overview' };
+    const page = doc.pages?.find((p) => p.entities === '*' || (Array.isArray(p.entities) && p.entities.includes(id))) ?? doc.pages?.[0];
+    const where = { ...nodesOf(file), id: doc.id, pageId: page?.id ?? 'overview' };
     const v = typeof e === 'object' ? e : { text: e };
     return { id, ...v, title: v.title ?? id, where };
   }
@@ -233,4 +234,51 @@ export async function movePage(id, dir) {
   }
   if (file !== page.file) await rename(page.file, file);
   return pageUrl(file);
+}
+
+// The diagram holding a node page's node: a diagram file next to its _nodes folder whose entities have the id.
+async function diagramOfNode(abs, id) {
+  const dir = dirname(dirname(abs));
+  for (const name of ['_sdd.json', '_ops.json', `${basename(dir)}.json`]) {
+    const file = relative(ROOT, resolve(dir, name));
+    if ((await readBoard(file).catch(() => ({}))).entities?.[id] !== undefined) return file;
+  }
+}
+
+// Every agent session recorded in docs, for the timeline (src/Sessions.jsx useTimeline), as the panels name them:
+// claude_sessions of node and board-note pages ({ file: `wip:<id>`, diagram }), agent_session of Hugo pages
+// ({ file: <the .md> }) and the former `orchestrator` of diagrams ({ file: <the json> }). Node conversations first,
+// so a session recorded in several places is shown as one.
+const AGENT_SESSION = /^agent_session: \{ id: ([0-9a-f-]{36}), started: "([^"]+)" \}$/m;
+export async function recordedSessions() {
+  const docs = `${ROOT}/docs`;
+  const out = [];
+  const skip = (p) => basename(p).startsWith('.') || basename(p) === 'node_modules';
+  for await (const rel of glob('**/*.{md,json}', { cwd: docs, exclude: skip })) {
+    const abs = resolve(docs, rel);
+    const file = `docs/${rel}`;
+    const text = await readFile(abs, 'utf8').catch(() => '');
+    if (rel.endsWith('.json')) {
+      if (!text.includes('"orchestrator"')) continue;
+      try {
+        const d = JSON.parse(text);
+        if (d.orchestrator?.id) out.push({ session: d.orchestrator.id, file, title: `${d.title ?? rel} · former orchestrator`, href: `/diagrams/#/${d.id ?? ''}`, at: d.orchestrator.started });
+      } catch {}
+      continue;
+    }
+    const fm = text.match(FM)?.[1];
+    if (!fm) continue;
+    const page = fm.match(AGENT_SESSION);
+    if (page) out.push({ session: page[1], file, title: fmValue(fm, 'title') ?? basename(rel, '.md'), href: pageUrl(abs), at: page[2] });
+    const sessions = sessionsOf(fm);
+    const key = fmValue(fm, 'node') ? 'node' : 'board';
+    const id = fmValue(fm, key);
+    if (!sessions.length || !id) continue;
+    const diagram = key === 'node' ? await diagramOfNode(abs, id) : undefined;
+    const note = await noteOf(id, diagram);
+    const href = note ? `/diagrams/#/${note.where.id}/${note.where.pageId}/${id}` : pageUrl(abs);
+    for (const s of sessions) out.push({ session: s.id, file: `wip:${id}`, diagram, title: s.name, href, at: s.started });
+  }
+  const rank = (e) => (e.file.startsWith('wip:') ? 0 : e.file.endsWith('.md') ? 1 : 2);
+  return out.sort((a, b) => rank(a) - rank(b));
 }
