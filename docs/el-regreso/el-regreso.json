@@ -605,22 +605,100 @@
         {
           "id": "opt_defensar",
           "type": "roll",
-          "label": "Sortir amb armes a defensar els veïns"
+          "label": "Sortir amb armes a defensar els veïns",
+          "block_id_on_success": "narrativeBlock.EsclauFidel.Defensar.Exit",
+          "block_id_on_failure": "narrativeBlock.EsclauFidel.Defensar.Fracas"
         },
         {
           "id": "opt_urraca",
           "type": "option",
-          "label": "Calmar o retenir Doña Urraca abans que salti"
+          "label": "Calmar o retenir Doña Urraca abans que salti",
+          "block_id_on_success": "narrativeBlock.EsclauFidel.Urraca"
         },
         {
           "id": "opt_barrar",
           "type": "option",
-          "label": "Barrar la porta i esperar que passi"
+          "label": "Barrar la porta i esperar que passi",
+          "block_id_on_success": "narrativeBlock.EsclauFidel.Barrar"
         }
       ],
       "status": "published",
       "published": true,
       "active": false
+    },
+    "narrativeBlock.EsclauFidel.Defensar.Exit": {
+      "title": "Acer contra Ullals",
+      "text": "Sortiu a la neu amb el que teniu a mà. La claror és grisa i el carrer és un escampall de crits.\n\nEls gossos no lluiten com bèsties: lluiten com soldats. Ataquen de dos en dos, un per cada costat, i quan un cau, l'altre no fuig. Però l'acer és l'acer, i un a un els aneu abatent a la neu.\n\n%PJ% arriba a temps d'arrencar l'home de les dents del mastí, a la vora del riu. Té el braç destrossat, però viu.\n\nQuan surt el sol, el carrer és ple de gossos morts. Els vilatans hi passen per sobre plorant: eren els seus. I al mig de tot, en Ximún, dret i sense ni una esgarrapada, continua recitant. Cap gos no l'ha tocat.",
+      "why": "Èxit a opt_defensar a narrativeBlock.EsclauFidel.\n\n- Combat contra cinc gossos (character.creature.Gossos), menys els que Xoana hagi adormit la nit abans (item.CarnAdormidora).\n- Víctimes: 25, menys 1 per cada gos adormit i menys 1 per cada assalt que s'estalviïn reaccionant aviat (mínim 5). L'home del riu se salva.\n- Matar els gossos del poble alimenta la Ira (cosmicStatistic.KarmicMatrix).\n- El poble els ha vist lluitar per ells: la súplica de després (narrativeBlock.SuplicaVilatans) arriba amb confiança.\n- Ximún indemne: els gossos l'eviten. Pista que Elixe encara el vol viu.",
+      "props": [
+        ["Opció", "opt_defensar"],
+        ["Resultat", "Èxit"],
+        ["Bloc", "narrativeBlock.EsclauFidel"]
+      ],
+      "actions": [
+        {
+          "id": "opt_continuar",
+          "type": "option",
+          "label": "Ajudar a recollir els ferits i els morts",
+          "block_id_on_success": "narrativeBlock.SuplicaVilatans"
+        }
+      ],
+      "status": "draft"
+    },
+    "narrativeBlock.EsclauFidel.Defensar.Fracas": {
+      "title": "La Neu Vermella",
+      "text": "Sortiu a la neu, però els gossos són massa, i massa ràpids. Us envolten, us mosseguen les cames, us fan caure. Quan us aixequeu, ja són a la casa del costat.\n\n%PJ% veu com el mastí arrossega l'home fins al gel del riu. El gel cruix. I ja no hi ha ni home ni gos.\n\nQuan surt el sol, la neu del carrer és vermella. Els gossos que queden han fugit cap al bosc, al nord. Les dones compten els morts a crits. Al mig de tot, en Ximún, dret i sense ni una esgarrapada, continua recitant.\n\nAlgú us mira i diu, prou alt perquè ho sentiu:\n\n—Abans que arribessin aquests, els gossos eren gossos.",
+      "why": "Fracàs a opt_defensar a narrativeBlock.EsclauFidel.\n\n- Mossegades: ferides lleus a qui ha fallat la tirada.\n- Víctimes: 25, menys 1 per cada gos adormit (item.CarnAdormidora). No hi ha descompte per reacció.\n- Els gossos que fugen cap al nord tornen a Elixe. Poden reaparèixer al bosc o a la cabana.\n- Puja la Por al poble (cosmicStatistic.KarmicMatrix). Hi ha qui culpa els forasters: la súplica (narrativeBlock.SuplicaVilatans) arriba amb desesperació i recel alhora.",
+      "props": [
+        ["Opció", "opt_defensar"],
+        ["Resultat", "Fracàs"],
+        ["Bloc", "narrativeBlock.EsclauFidel"]
+      ],
+      "actions": [
+        {
+          "id": "opt_continuar",
+          "type": "option",
+          "label": "Ajudar a recollir els ferits i els morts",
+          "block_id_on_success": "narrativeBlock.SuplicaVilatans"
+        }
+      ],
+      "status": "draft"
+    },
+    "narrativeBlock.EsclauFidel.Urraca": {
+      "title": "Les Dents de la Doña Urraca",
+      "text": "La mona salta just quan %PJ% s'hi llança a sobre amb una manta. Rodolen per la palla. Les dents de la Doña Urraca es claven a l'avantbraç, una vegada, dues, fins que la manta l'embolica del tot i queda presa, xisclant i rebotant com un sac ple de gats.\n\nLa lligueu dins d'un cistell de vímet. Des de dins, entre els forats, no deixa de mirar en Pelayo. Fora, els crits continuen.\n\nQuan surt el sol i els udols paren, la Doña Urraca s'arronsa al fons del cistell i tremola. Té els ulls tristos, com si no recordés res.",
+      "why": "%PJ% tria opt_urraca a narrativeBlock.EsclauFidel. Resol situation.UrracaEmbogeix sense matar la mona.\n\n- La Doña Urraca (character.creature.DonaUrraca) sobreviu: a la cabana podrà arrencar l'escapulari i ser arrossegada a l'Infern en lloc d'un PJ.\n- Si Xoana li dona una dosi de Bebedizo de Sueños (item.BebedizoSuenos), dorm i no cal lligar-la.\n- Mossegada lleu a l'avantbraç de %PJ%.\n- Mentre retenen la mona no ajuden el poble: víctimes, 25 menys els gossos adormits, sense descompte per reacció. Si altres PJs han sortit a defensar, compta el seu resultat.",
+      "props": [
+        ["Opció", "opt_urraca"],
+        ["Bloc", "narrativeBlock.EsclauFidel"]
+      ],
+      "actions": [
+        {
+          "id": "opt_continuar",
+          "type": "option",
+          "label": "Sortir a veure què ha passat al poble",
+          "block_id_on_success": "narrativeBlock.SuplicaVilatans"
+        }
+      ],
+      "status": "draft"
+    },
+    "narrativeBlock.EsclauFidel.Barrar": {
+      "title": "Darrere la Porta",
+      "text": "Tanqueu la porta i hi passeu la barra. Els amfitrions us ajuden a arrossegar la taula al davant. La mestressa resa. En Peru, el fill gran, plora en silenci.\n\nA fora, els crits van de casa en casa. Una vegada, alguna cosa grata la porta, llarga estona, de dalt a baix, i després s'allunya. Una altra vegada, algú hi pica i crida un nom. Ningú no obre.\n\nQuan surt el sol i tot calla, sortiu. Hi ha rastres de sang que van cap al riu i cap al bosc. Les dones compten els morts. Ningú no us diu res. No cal.",
+      "why": "%PJ% tria opt_barrar a narrativeBlock.EsclauFidel.\n\n- Víctimes: 25, menys 1 per cada gos adormit (item.CarnAdormidora). No hi ha descompte per reacció, i l'home del riu mor.\n- Alimenta la Por (cosmicStatistic.KarmicMatrix). Qui no va obrir a qui picava ho haurà de carregar.\n- Si ningú no ha retingut la Doña Urraca, salta sobre Pelayo aquí dins (situation.UrracaEmbogeix).\n- El poble els mira amb fredor: la súplica (narrativeBlock.SuplicaVilatans) costarà més, i la temptació de fugir cap a Salvatierra (item.DilemaSalvatierra) creix.",
+      "props": [
+        ["Opció", "opt_barrar"],
+        ["Bloc", "narrativeBlock.EsclauFidel"]
+      ],
+      "actions": [
+        {
+          "id": "opt_continuar",
+          "type": "option",
+          "label": "Sortir a veure què ha passat al poble",
+          "block_id_on_success": "narrativeBlock.SuplicaVilatans"
+        }
+      ],
+      "status": "draft"
     },
     "narrativeBlock.SuplicaVilatans": {
       "text": "Davant la carnisseria i la certesa que el temporal només immobilitza els naturals de Burgui, la comunitat suplica als viatgers que penetrin al Bosc d'Elixe.",
@@ -1072,18 +1150,20 @@
     },
     "narrativeBlock.CarnAdormidora": {
       "title": "Les Sobres de la Matança",
-      "text": "Cau la nit sobre Burgui. A la cuina, la mestressa ha deixat en un cossi les sobres de la matança: budells, sang quallada i retalls de greix. L'olor ha atret els gossos de la casa, que ronden la porta i gemeguen.\n\nDe masia en masia, els gossos udolen a la neu, tots alhora, i callen tots alhora. Ximún ho ha repetit tot el dia: «el segon dia, sereu traïts pel vostre esclau més fidel».\n\nXoana, al teu sarró hi ha vuit dosis de Bebedizo de Sueños. Al cossi hi ha carn per a tots els gossos del poble. A l'alba ja serà tard.",
+      "text": "Ximún ho ha repetit tot el dia: «el segon dia, sereu traïts pel vostre esclau més fidel».\n\nXoana, al teu sarró hi ha vuit dosis de Bebedizo de Sueños. Al cossi hi ha carn per a tots els gossos del poble. A l'alba ja serà tard.",
       "why": "Nit del 29. Moment decisiu de Xoana (item.CarnAdormidora).\n\n- Cal que algú hagi relacionat el segon vers amb els gossos: Ximún (via Antso), una tirada de Leyendas, el gos negre del camí o el silenci dels gossos als estables.\n- Preparar la carn: Artesanía (Cocina) 48 % i Conocimiento Vegetal 66 %. Cada dosi adorm dos gossos fins passat migdia.\n- Repartir-la per les masies enmig de la tempesta: Sigilo (Xoana 42 %). Si l'acompanya Antso, que és família, els veïns obren la porta sense preguntar.\n- El preu: les dosis que gasti ara no les tindrà al bosc ni a la cabana, on poden servir per alliberar Pelayo de la poció de l'Iditxa o per calmar Doña Urraca.\n- Cada gos adormit és un gos menys a combatre i una víctima menys a l'alba (situation.DefensaGossos).\n- Si Xoana s'hi nega o ho deixa per a l'endemà, Pelayo pot intentar convèncer les famílies de lligar els gossos (Elocuencia). Només ho farà la meitat: els altres riuen dels forasters.",
       "actions": [
         {
           "id": "opt_preparar",
           "type": "roll",
-          "label": "Preparar la carn adormidora (Artesanía (Cocina) i Conocimiento Vegetal)"
+          "label": "Preparar la carn adormidora (Artesanía (Cocina) i Conocimiento Vegetal)",
+          "excludes": ["opt_guardar"]
         },
         {
           "id": "opt_guardar",
           "type": "option",
-          "label": "Guardar les dosis per al que ha de venir"
+          "label": "Guardar les dosis per al que ha de venir",
+          "excludes": ["opt_preparar"]
         },
         {
           "id": "opt_lligar",
@@ -1093,8 +1173,9 @@
       ],
       "status": "published",
       "published": true,
-      "active": false,
-      "optional": true
+      "optional": true,
+      "characters": [5],
+      "active": true
     },
     "narrativeBlock.hall.LlarDeFocIXafarderies": {
       "text": "La família amfitriona comparteix escudella calenta vora la llar de foc i xafarderies rurals, esmentant de passada el dol de Ximún per la mort de Mariñe fa mig any.",
@@ -1351,6 +1432,65 @@
         ["Personatge", "Oria de Jaca"],
         ["Opció", "opt_tornar"]
       ]
+    },
+    "narrativeBlock.TragediaElixe": {
+      "text": "A la vora del foc de la llar, un vell cec anomenat Ximún murmura versos en basc antic mentre agita un estrany escapulari entre els dits tremolosos. 'No hi haurà pau fins que la sang d'Elixe s'alliberi'.",
+      "why": "Descobreix la tragèdia d'Elixe i l'escapulari sagrat.",
+      "published": false,
+      "status": "draft",
+      "active": false,
+      "title": "La Profecia de Ximún el Cec i el Malefici",
+      "actions": [
+        {
+          "id": "opt_escoltar",
+          "label": "Escoltar amb atenció la cantinela de Ximún"
+        }
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.Explicar.Entendre.OriaDeJaca.opt_callar": {
+      "text": "Callar, per no cridar l'atenció",
+      "status": "published",
+      "props": [
+        ["Jugador", "Oria de Jaca"],
+        ["Personatge", "Oria de Jaca"],
+        ["Opció", "opt_callar"]
+      ]
+    },
+    "playerAction.TragediaElixe.Cosins.Explicar.XoanaDeMondonedo.opt_entendre": {
+      "text": "Entendre què fa un escapulari sobre el coll d'una bruixa (Conocimiento Mágico)",
+      "status": "published",
+      "props": [
+        ["Jugador", "Xoana de Mondoñedo"],
+        ["Personatge", "Xoana de Mondoñedo"],
+        ["Tirada", "1d100: 94%"],
+        ["Opció", "opt_entendre"]
+      ]
+    },
+    "narrativeBlock.CadenesBlanques.TardaALHostal": {
+      "text": "Torneu a l'hostal. El sol s'acaba de pondre i la nit es presenta freda a Burgui.\n\nA la cuina, la mestressa ha deixat en un cossi les sobres de la matança: budells, sang quallada i retalls de greix. L'olor ha atret els gossos de la casa, que ronden la porta i gemeguen.\n\nDe masia en masia, els gossos udolen a la neu, tots alhora, i callen tots alhora.",
+      "status": "published",
+      "published": true,
+      "active": true
+    },
+    "playerAction.CarnAdormidora.XoanaDeMondonedo.opt_preparar": {
+      "text": "Preparar la carn adormidora (Artesanía (Cocina) i Conocimiento Vegetal)",
+      "status": "published",
+      "props": [
+        ["Jugador", "Xoana de Mondoñedo"],
+        ["Personatge", "Xoana de Mondoñedo"],
+        ["Tirada", "1d100: 37%"],
+        ["Opció", "opt_preparar"]
+      ]
+    },
+    "playerAction.CarnAdormidora.XoanaDeMondonedo.opt_lligar": {
+      "text": "Convèncer les famílies que lliguin els gossos (Elocuencia)",
+      "status": "published",
+      "props": [
+        ["Jugador", "Xoana de Mondoñedo"],
+        ["Personatge", "Xoana de Mondoñedo"],
+        ["Tirada", "1d100: 32%"],
+        ["Opció", "opt_lligar"]
+      ]
     }
   },
   "relations": [
@@ -1547,6 +1687,24 @@
     ["narrativeBlock.TragediaElixe.Veins.Escapulari.Exit", "item.EscapulariSagrat", "explica"],
     ["narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas", "character.npc.ElixeAnima", "afavoreix"],
     ["narrativeBlock.TragediaElixe.Veins.Bosc", "narrativeBlock.Sobretaula", "condueix a"],
+    ["narrativeBlock.EsclauFidel", "narrativeBlock.EsclauFidel.Defensar.Exit", "èxit"],
+    ["narrativeBlock.EsclauFidel", "narrativeBlock.EsclauFidel.Defensar.Fracas", "fracàs"],
+    ["narrativeBlock.EsclauFidel", "narrativeBlock.EsclauFidel.Urraca", "condueix a"],
+    ["narrativeBlock.EsclauFidel", "narrativeBlock.EsclauFidel.Barrar", "condueix a"],
+    ["narrativeBlock.EsclauFidel.Defensar.Exit", "character.creature.Gossos", "abat"],
+    ["narrativeBlock.EsclauFidel.Defensar.Exit", "character.npc.AldeansBurgui", "salva"],
+    ["narrativeBlock.EsclauFidel.Defensar.Exit", "cosmicStatistic.KarmicMatrix", "suma Ira"],
+    ["narrativeBlock.EsclauFidel.Defensar.Fracas", "character.npc.AldeansBurgui", "perd"],
+    ["narrativeBlock.EsclauFidel.Defensar.Fracas", "cosmicStatistic.KarmicMatrix", "suma Por"],
+    ["narrativeBlock.EsclauFidel.Urraca", "situation.UrracaEmbogeix", "resol"],
+    ["narrativeBlock.EsclauFidel.Urraca", "character.creature.DonaUrraca", "salva"],
+    ["narrativeBlock.EsclauFidel.Barrar", "cosmicStatistic.KarmicMatrix", "suma Por"],
+    ["narrativeBlock.EsclauFidel.Barrar", "situation.UrracaEmbogeix", "desencadena"],
+    ["narrativeBlock.EsclauFidel.Barrar", "item.DilemaSalvatierra", "tempta"],
+    ["narrativeBlock.EsclauFidel.Defensar.Exit", "narrativeBlock.SuplicaVilatans", "condueix a"],
+    ["narrativeBlock.EsclauFidel.Defensar.Fracas", "narrativeBlock.SuplicaVilatans", "condueix a"],
+    ["narrativeBlock.EsclauFidel.Urraca", "narrativeBlock.SuplicaVilatans", "condueix a"],
+    ["narrativeBlock.EsclauFidel.Barrar", "narrativeBlock.SuplicaVilatans", "condueix a"],
     [
       "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_entendre",
       "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre",
@@ -1621,7 +1779,24 @@
     ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Veins.Escapulari.Fracas", "conté"],
     ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Veins.Escapulari.Exit", "conté"],
     ["narrativeBlock.TragediaElixe.Veins", "narrativeBlock.TragediaElixe.Veins.Bosc", "conté"],
-    ["narrativeBlock.TragediaElixe.Cosins.Explicar", "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre", "conté"]
+    ["narrativeBlock.TragediaElixe.Cosins.Explicar", "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre", "conté"],
+    [
+      "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre",
+      "playerAction.TragediaElixe.Cosins.Explicar.Entendre.OriaDeJaca.opt_callar",
+      "to"
+    ],
+    [
+      "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_entendre",
+      "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre",
+      "to"
+    ],
+    [
+      "narrativeBlock.TragediaElixe.Cosins.Explicar",
+      "playerAction.TragediaElixe.Cosins.Explicar.XoanaDeMondonedo.opt_entendre",
+      "to"
+    ],
+    ["narrativeBlock.CarnAdormidora", "playerAction.CarnAdormidora.XoanaDeMondonedo.opt_preparar", "to"],
+    ["narrativeBlock.CarnAdormidora", "playerAction.CarnAdormidora.XoanaDeMondonedo.opt_lligar", "to"]
   ],
   "pages": [
     {
@@ -1685,6 +1860,22 @@
         },
         "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre": {
           "x": 4300,
+          "y": 1300
+        },
+        "narrativeBlock.EsclauFidel.Defensar.Exit": {
+          "x": 5600,
+          "y": 1300
+        },
+        "narrativeBlock.EsclauFidel.Defensar.Fracas": {
+          "x": 5900,
+          "y": 1300
+        },
+        "narrativeBlock.EsclauFidel.Urraca": {
+          "x": 6200,
+          "y": 1300
+        },
+        "narrativeBlock.EsclauFidel.Barrar": {
+          "x": 6500,
           "y": 1300
         },
         "narrativeBlock.TragediaElixe.Veins.Bosc": {
@@ -1877,156 +2068,165 @@
         "character.pj.Xoana",
         "item.BebedizoSuenos",
         "item.CarnAdormidora",
-        "narrativeBlock.CarnAdormidora"
+        "narrativeBlock.CarnAdormidora",
+        "narrativeBlock.CadenesBlanques.TardaALHostal"
       ],
       "positions": {
         "narrativeBlock.CadenesBlanques": {
-          "x": 3904,
+          "x": 3016,
           "y": 0
         },
         "narrativeBlock.CadenesBlanques.SeguirXimun": {
-          "x": 2768,
+          "x": 1918,
           "y": 400
         },
         "narrativeBlock.CadenesBlanques.PortarLlenya": {
-          "x": 3890,
+          "x": 3066,
           "y": 577
         },
         "narrativeBlock.CadenesBlanques.CamiYesa": {
-          "x": 4242,
-          "y": 2035
+          "x": 3304,
+          "y": 3007
         },
         "narrativeBlock.Sobretaula": {
-          "x": 1950,
-          "y": 2491
+          "x": 1236,
+          "y": 3594
         },
         "narrativeBlock.VigilanciaEstables": {
-          "x": 4188,
+          "x": 3300,
           "y": 137
         },
         "narrativeBlock.HerbesCambraFunebre": {
-          "x": 1438,
-          "y": 2630
+          "x": 1236,
+          "y": 3742
         },
         "narrativeBlock.HerbesCambraFunebre.ExaminarBagul": {
-          "x": 1568,
-          "y": 2756
+          "x": 1388,
+          "y": 3868
         },
         "narrativeBlock.HerbesCambraFunebre.ExaminarCarta": {
-          "x": 1238,
-          "y": 2756
+          "x": 1046,
+          "y": 3868
         },
         "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Exit": {
-          "x": 4448,
+          "x": 3560,
           "y": 117
         },
         "narrativeBlock.HerbesCambraFunebre.ExaminarBagul.Fracas": {
-          "x": 4708,
+          "x": 3820,
           "y": 117
         },
         "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Exit": {
-          "x": 1944,
-          "y": 2922
+          "x": 1828,
+          "y": 4034
         },
         "narrativeBlock.HerbesCambraFunebre.ExaminarCarta.Fracas": {
-          "x": 708,
-          "y": 2922
+          "x": 376,
+          "y": 4034
         },
         "location.Burgui": {
-          "x": 3982,
-          "y": 2055
+          "x": 3158,
+          "y": 2112
         },
         "chapter.CadenesBlanques": {
-          "x": 3972,
-          "y": 1401
+          "x": 3148,
+          "y": 1393
         },
         "narrativeBlock.TragediaElixe.Ximun": {
-          "x": 2372,
-          "y": 2630
+          "x": 2008,
+          "y": 3742
         },
         "narrativeBlock.TragediaElixe.Cosins": {
-          "x": 1852,
-          "y": 1179
-        },
-        "narrativeBlock.TragediaElixe.Cosins.Jurament": {
-          "x": 2206,
-          "y": 2035
-        },
-        "narrativeBlock.TragediaElixe.Cosins.Eines": {
-          "x": 1934,
-          "y": 1786
-        },
-        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
-          "x": 1494,
-          "y": 1758
-        },
-        "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre": {
-          "x": 1450,
-          "y": 2050
-        },
-        "narrativeBlock.TragediaElixe.Veins": {
-          "x": 428,
+          "x": 1202,
           "y": 1170
         },
+        "narrativeBlock.TragediaElixe.Cosins.Jurament": {
+          "x": 1458,
+          "y": 3007
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Eines": {
+          "x": 906,
+          "y": 2936
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": 346,
+          "y": 1741
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre": {
+          "x": 0,
+          "y": 2927
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": 284,
+          "y": 2608
+        },
+        "narrativeBlock.TragediaElixe": {
+          "x": 4080,
+          "y": 137
+        },
         "character.npc.Ximun": {
-          "x": 3612,
-          "y": 1371
+          "x": 2848,
+          "y": 1362
         },
         "intention.npc.XimunAvisar": {
-          "x": 3692,
-          "y": 2055
+          "x": 2868,
+          "y": 2112
         },
         "item.ProfeciaXimun": {
-          "x": 3272,
-          "y": 2055
+          "x": 2518,
+          "y": 2112
         },
         "item.MisteriEscapulari": {
-          "x": 1558,
-          "y": 2491
+          "x": 976,
+          "y": 3594
         },
         "character.npc.Marine": {
-          "x": 966,
-          "y": 2033
+          "x": 456,
+          "y": 3572
         },
         "character.npc.MonjosLeire": {
-          "x": 1098,
-          "y": 2477
+          "x": 716,
+          "y": 3581
         },
         "item.EscapulariSagrat": {
-          "x": 1474,
-          "y": 2942
+          "x": 1218,
+          "y": 4054
         },
         "item.AnellaFerro": {
-          "x": 3382,
-          "y": 2630
+          "x": 2548,
+          "y": 3594
         },
         "character.pj.Antso": {
-          "x": 3472,
-          "y": 700
+          "x": 2436,
+          "y": 687
         },
         "intention.pj.AntsoProtegirCosi": {
-          "x": 3012,
-          "y": 2055
+          "x": 2148,
+          "y": 2112
         },
         "situation.CosiXimun": {
-          "x": 3132,
-          "y": 2491
+          "x": 2448,
+          "y": 3027
         },
         "character.pj.Xoana": {
-          "x": 2572,
-          "y": 2033
+          "x": 1718,
+          "y": 3005
         },
         "item.BebedizoSuenos": {
-          "x": 2712,
-          "y": 2491
+          "x": 1808,
+          "y": 3594
         },
         "item.CarnAdormidora": {
-          "x": 1828,
-          "y": 2630
+          "x": 1738,
+          "y": 3742
         },
         "narrativeBlock.CarnAdormidora": {
-          "x": 2028,
-          "y": 2776
+          "x": 1798,
+          "y": 3888
+        },
+        "narrativeBlock.CadenesBlanques.TardaALHostal": {
+          "x": 3846,
+          "y": 477
         }
       },
       "exclude": [
@@ -2063,24 +2263,88 @@
       ],
       "positions": {
         "narrativeBlock.EsclauFidel": {
-          "x": 96,
-          "y": -103
+          "x": -1417,
+          "y": 450
+        },
+        "narrativeBlock.EsclauFidel.Defensar.Exit": {
+          "x": -900,
+          "y": 620
+        },
+        "narrativeBlock.EsclauFidel.Defensar.Fracas": {
+          "x": -600,
+          "y": 620
+        },
+        "narrativeBlock.EsclauFidel.Urraca": {
+          "x": -900,
+          "y": 800
+        },
+        "narrativeBlock.EsclauFidel.Barrar": {
+          "x": -600,
+          "y": 800
         },
         "narrativeBlock.SuplicaVilatans": {
-          "x": 922,
-          "y": -101
+          "x": 450,
+          "y": 1014
         },
         "location.30oct.matinada": {
-          "x": -183,
-          "y": 21
+          "x": 220,
+          "y": 0
         },
         "chapter.LEsclauMésFildel": {
-          "x": -56,
-          "y": 323
+          "x": 120,
+          "y": 335
+        },
+        "situation.DefensaGossos": {
+          "x": 140,
+          "y": 466
+        },
+        "character.creature.Gossos": {
+          "x": 120,
+          "y": 126
+        },
+        "character.creature.DonaUrraca": {
+          "x": 750,
+          "y": 330
+        },
+        "situation.UrracaEmbogeix": {
+          "x": 400,
+          "y": 466
+        },
+        "item.BebedizoSuenos": {
+          "x": 480,
+          "y": 0
+        },
+        "item.CarnAdormidora": {
+          "x": 480,
+          "y": 165
+        },
+        "character.npc.AldeansBurgui": {
+          "x": 0,
+          "y": 592
+        },
+        "intention.npc.AldeansDemanaAjuda": {
+          "x": 0,
+          "y": 762
+        },
+        "item.DilemaSalvatierra": {
+          "x": 70,
+          "y": 888
+        },
+        "location.SalvatierraEsca": {
+          "x": 60,
+          "y": 1014
+        },
+        "character.pj.Pelayo": {
+          "x": 940,
+          "y": 152
+        },
+        "intention.pj.PelayoSortirIntacte": {
+          "x": 1010,
+          "y": 335
         },
         "narrativeBlock.CarnAdormidora": {
-          "x": -500,
-          "y": -103
+          "x": 490,
+          "y": 335
         }
       },
       "sides": {}
@@ -2273,6 +2537,22 @@
           "x": 250,
           "y": 500
         },
+        "narrativeBlock.EsclauFidel.Defensar.Exit": {
+          "x": 600,
+          "y": 500
+        },
+        "narrativeBlock.EsclauFidel.Defensar.Fracas": {
+          "x": 900,
+          "y": 500
+        },
+        "narrativeBlock.EsclauFidel.Urraca": {
+          "x": 1200,
+          "y": 500
+        },
+        "narrativeBlock.EsclauFidel.Barrar": {
+          "x": 1500,
+          "y": 500
+        },
         "narrativeBlock.SuplicaVilatans": {
           "x": 250,
           "y": 640
@@ -2409,7 +2689,8 @@
         "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_eines",
         "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_explicar",
         "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_jurar",
-        "playerAction.TragediaElixe.Cosins.Eines.AntsoIriarte.opt_tornar"
+        "playerAction.TragediaElixe.Cosins.Eines.AntsoIriarte.opt_tornar",
+        "narrativeBlock.CadenesBlanques.TardaALHostal"
       ],
       "positions": {
         "playerAction.TragediaElixe.Cosins.AntsoIriarte.opt_eines": {
@@ -2475,6 +2756,10 @@
         "narrativeBlock.TragediaElixe.Veins": {
           "x": 2502,
           "y": 298
+        },
+        "narrativeBlock.CadenesBlanques.TardaALHostal": {
+          "x": 2812,
+          "y": 102
         }
       }
     },
@@ -2496,7 +2781,8 @@
         "playerAction.CadenesBlanques.SeguirXimun.PelayoDeValdeon.opt_vei",
         "playerAction.TragediaElixe.Veins.PelayoDeValdeon.opt_bosc",
         "narrativeBlock.TragediaElixe.Cosins.Explicar",
-        "playerAction.TragediaElixe.Cosins.Explicar.PelayoDeValdeon.opt_tornar"
+        "playerAction.TragediaElixe.Cosins.Explicar.PelayoDeValdeon.opt_tornar",
+        "narrativeBlock.CadenesBlanques.TardaALHostal"
       ],
       "positions": {
         "narrativeBlock.ArribadaBurgui": {
@@ -2542,6 +2828,10 @@
         "narrativeBlock.TragediaElixe.Cosins.Explicar": {
           "x": 3100,
           "y": 0
+        },
+        "narrativeBlock.CadenesBlanques.TardaALHostal": {
+          "x": 3410,
+          "y": 0
         }
       }
     },
@@ -2564,55 +2854,56 @@
         "playerAction.CadenesBlanques.SeguirXimun.XoanaDeMondonedo.opt_vei",
         "playerAction.TragediaElixe.Veins.XoanaDeMondonedo.opt_escapulari",
         "narrativeBlock.TragediaElixe.Cosins.Explicar",
-        "playerAction.TragediaElixe.Cosins.Explicar.XoanaDeMondonedo.opt_tornar"
+        "playerAction.TragediaElixe.Cosins.Explicar.XoanaDeMondonedo.opt_tornar",
+        "playerAction.TragediaElixe.Cosins.Explicar.XoanaDeMondonedo.opt_entendre",
+        "narrativeBlock.CadenesBlanques.TardaALHostal",
+        "narrativeBlock.CarnAdormidora",
+        "playerAction.CarnAdormidora.XoanaDeMondonedo.opt_preparar",
+        "playerAction.CarnAdormidora.XoanaDeMondonedo.opt_lligar"
       ],
       "positions": {
         "narrativeBlock.ArribadaBurgui": {
-          "x": 0,
+          "x": 12,
           "y": 0
         },
         "narrativeBlock.hall.LlarDeFocIXafarderies": {
-          "x": 310,
-          "y": 0
-        },
-        "playerAction.hall.LlarDeFocIXafarderies.XoanaDeMondonedo.a60": {
-          "x": 620,
-          "y": 0
+          "x": 0,
+          "y": 96
         },
         "narrativeBlock.estable.InquietudBestiar": {
-          "x": 930,
-          "y": 0
+          "x": 12,
+          "y": 318
         },
         "narrativeBlock.chapter.closing": {
-          "x": 1240,
-          "y": 0
+          "x": 12,
+          "y": 414
         },
         "narrativeBlock.CadenesBlanques": {
-          "x": 1550,
-          "y": 0
+          "x": 12,
+          "y": 510
         },
         "narrativeBlock.CadenesBlanques.PortarLlenya": {
-          "x": 1860,
-          "y": 0
+          "x": 326,
+          "y": 402
         },
         "narrativeBlock.CadenesBlanques.SeguirXimun": {
-          "x": 2170,
-          "y": 0
-        },
-        "playerAction.CadenesBlanques.SeguirXimun.XoanaDeMondonedo.opt_vei": {
-          "x": 2480,
-          "y": 0
+          "x": 314,
+          "y": 508
         },
         "narrativeBlock.TragediaElixe.Veins": {
-          "x": 2790,
-          "y": 0
-        },
-        "playerAction.TragediaElixe.Veins.XoanaDeMondonedo.opt_escapulari": {
-          "x": 3100,
-          "y": 0
+          "x": 628,
+          "y": 508
         },
         "narrativeBlock.TragediaElixe.Cosins.Explicar": {
-          "x": 3410,
+          "x": 0,
+          "y": 606
+        },
+        "narrativeBlock.CadenesBlanques.TardaALHostal": {
+          "x": 938,
+          "y": 0
+        },
+        "narrativeBlock.CarnAdormidora": {
+          "x": 1248,
           "y": 0
         }
       }
@@ -2644,88 +2935,176 @@
         "narrativeBlock.TragediaElixe.Cosins.Explicar",
         "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_entendre",
         "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_tornar",
-        "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre"
+        "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre",
+        "playerAction.TragediaElixe.Cosins.Explicar.Entendre.OriaDeJaca.opt_callar",
+        "narrativeBlock.CadenesBlanques.TardaALHostal"
       ],
       "positions": {
         "narrativeBlock.ArribadaBurgui": {
           "x": 0,
           "y": 0
         },
-        "playerAction.ArribadaBurgui.OriaDeJaca.opt_escalfar": {
-          "x": 310,
+        "narrativeBlock.hall.LlarDeFocIXafarderies": {
+          "x": 326,
+          "y": 193
+        },
+        "narrativeBlock.estable.InquietudBestiar": {
+          "x": 326,
+          "y": 299
+        },
+        "narrativeBlock.chapter.closing": {
+          "x": 12,
+          "y": 501
+        },
+        "narrativeBlock.CadenesBlanques": {
+          "x": 0,
+          "y": 630
+        },
+        "narrativeBlock.CadenesBlanques.PortarLlenya": {
+          "x": 314,
+          "y": 395
+        },
+        "narrativeBlock.CadenesBlanques.SeguirXimun": {
+          "x": 314,
+          "y": 782
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": 628,
+          "y": 790
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": 0,
+          "y": 1063
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar.Entendre": {
+          "x": 314,
+          "y": 1119
+        },
+        "narrativeBlock.CadenesBlanques.TardaALHostal": {
+          "x": 938,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": "tracking-1",
+      "section": "narrativeBlock",
+      "title": "Bernat d'Aran",
+      "character": 1,
+      "direction": "LR",
+      "entities": [
+        "narrativeBlock.ArribadaBurgui",
+        "narrativeBlock.hall.LlarDeFocIXafarderies",
+        "narrativeBlock.estable.InquietudBestiar",
+        "narrativeBlock.chapter.closing",
+        "narrativeBlock.CadenesBlanques",
+        "narrativeBlock.CadenesBlanques.PortarLlenya",
+        "narrativeBlock.CadenesBlanques.SeguirXimun",
+        "narrativeBlock.TragediaElixe.Veins",
+        "narrativeBlock.TragediaElixe.Cosins.Explicar",
+        "narrativeBlock.CadenesBlanques.TardaALHostal"
+      ],
+      "positions": {
+        "narrativeBlock.ArribadaBurgui": {
+          "x": 0,
           "y": 0
         },
-        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_estable": {
-          "x": 310,
-          "y": 90
-        },
-        "playerAction.ArribadaBurgui.OriaDeJaca.opt_demanar_hab": {
-          "x": 310,
-          "y": 180
-        },
         "narrativeBlock.hall.LlarDeFocIXafarderies": {
-          "x": 620,
+          "x": 310,
           "y": 0
         },
         "narrativeBlock.estable.InquietudBestiar": {
-          "x": 930,
+          "x": 620,
           "y": 0
         },
         "narrativeBlock.chapter.closing": {
-          "x": 1240,
+          "x": 930,
           "y": 0
         },
         "narrativeBlock.CadenesBlanques": {
+          "x": 1240,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques.PortarLlenya": {
           "x": 1550,
           "y": 0
         },
-        "playerAction.CadenesBlanques.OriaDeJaca.opt_llenya": {
-          "x": 1860,
-          "y": 0
-        },
-        "playerAction.CadenesBlanques.OriaDeJaca.opt_seguir": {
-          "x": 1860,
-          "y": 90
-        },
-        "narrativeBlock.CadenesBlanques.PortarLlenya": {
-          "x": 2170,
-          "y": 0
-        },
-        "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_observar": {
-          "x": 2480,
-          "y": 0
-        },
-        "playerAction.CadenesBlanques.PortarLlenya.OriaDeJaca.opt_explicar": {
-          "x": 2480,
-          "y": 90
-        },
         "narrativeBlock.CadenesBlanques.SeguirXimun": {
-          "x": 2790,
-          "y": 0
-        },
-        "playerAction.CadenesBlanques.SeguirXimun.OriaDeJaca.opt_anella": {
-          "x": 3100,
+          "x": 1860,
           "y": 0
         },
         "narrativeBlock.TragediaElixe.Veins": {
-          "x": 3410,
-          "y": 0
-        },
-        "playerAction.TragediaElixe.Veins.OriaDeJaca.opt_bosc": {
-          "x": 3720,
+          "x": 2170,
           "y": 0
         },
         "narrativeBlock.TragediaElixe.Cosins.Explicar": {
-          "x": 4030,
+          "x": 2480,
           "y": 0
         },
-        "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_entendre": {
-          "x": 4340,
+        "narrativeBlock.CadenesBlanques.TardaALHostal": {
+          "x": 2790,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": "tracking-2",
+      "section": "narrativeBlock",
+      "title": "Clara de Yesa",
+      "character": 2,
+      "direction": "LR",
+      "entities": [
+        "narrativeBlock.ArribadaBurgui",
+        "narrativeBlock.hall.LlarDeFocIXafarderies",
+        "narrativeBlock.estable.InquietudBestiar",
+        "narrativeBlock.chapter.closing",
+        "narrativeBlock.CadenesBlanques",
+        "narrativeBlock.CadenesBlanques.PortarLlenya",
+        "narrativeBlock.CadenesBlanques.SeguirXimun",
+        "narrativeBlock.TragediaElixe.Veins",
+        "narrativeBlock.TragediaElixe.Cosins.Explicar",
+        "narrativeBlock.CadenesBlanques.TardaALHostal"
+      ],
+      "positions": {
+        "narrativeBlock.ArribadaBurgui": {
+          "x": 0,
           "y": 0
         },
-        "playerAction.TragediaElixe.Cosins.Explicar.OriaDeJaca.opt_tornar": {
-          "x": 4340,
-          "y": 90
+        "narrativeBlock.hall.LlarDeFocIXafarderies": {
+          "x": 310,
+          "y": 0
+        },
+        "narrativeBlock.estable.InquietudBestiar": {
+          "x": 620,
+          "y": 0
+        },
+        "narrativeBlock.chapter.closing": {
+          "x": 930,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques": {
+          "x": 1240,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques.PortarLlenya": {
+          "x": 1550,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques.SeguirXimun": {
+          "x": 1860,
+          "y": 0
+        },
+        "narrativeBlock.TragediaElixe.Veins": {
+          "x": 2170,
+          "y": 0
+        },
+        "narrativeBlock.TragediaElixe.Cosins.Explicar": {
+          "x": 2480,
+          "y": 0
+        },
+        "narrativeBlock.CadenesBlanques.TardaALHostal": {
+          "x": 2790,
+          "y": 0
         }
       }
     }
