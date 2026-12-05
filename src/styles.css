@@ -470,3 +470,6 @@ html.page-agent-open .page-agent-toggle { background: var(--color-neutral-100, #
 .reactflow-app .fold-toggle.panel-pin.on { filter: none; opacity: 1; background: var(--color-dark-green-50); border-color: var(--color-dark-green-600); }
 .reactflow-app .layout.panel-max > .panel-pin { right: 36px; }
 .reactflow-app .layout:is(.panel-folded, .focus) > .panel-pin { display: none; }
+/* Sidebar edge handle: drag to resize (left set inline, on the sidebar's edge). */
+.reactflow-app .sidebar-resize { position: absolute; top: 0; bottom: 0; width: 6px; z-index: 6; cursor: col-resize; touch-action: none; }
+.reactflow-app .sidebar-resize:hover, .reactflow-app .sidebar-resize:active { background: var(--color-dark-green-600); opacity: .4; }

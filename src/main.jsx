@@ -1381,14 +1381,16 @@ function useFold(key, initial) {
 // Grid columns: folded sides shrink to a strip; the WIP board widens the sidebar (Linear list). The panel is one width everywhere.
 // The right panel is wide on purpose: note editor and Claude chat, entity docs with column tables.
 const FOLDED_W = '36px';
+const [SIDE_MIN, SIDE_MAX] = [180, 640];
 // Sidebar menu options: [key, icon, label]. Pinned: docs/pinned.json; History: the timeline (Sessions.jsx); Linear: the current cycle.
 const HOVER_OPEN_MS = 1000;
 const PINNED = 'http://127.0.0.1:5182/pinned';
 const MENUS = [['pinned', '📌', 'Pinned'], ['history', '✍️', 'History'], ['browse', '☰', 'Browse'], ['linear', '◷', 'Linear']];
 
 // Full screen keeps the sidebar and drops the canvas: sidebar, then the panel.
-const columnsOf = ({ focus, folded, panelFolded, panelMax, wide }) => {
-  const side = folded ? FOLDED_W : wide ? '380px' : '240px';
+// sideW: the width dragged on the sidebar's edge, one for every menu; null keeps the defaults (wide menus 380px).
+const columnsOf = ({ focus, folded, panelFolded, panelMax, wide, sideW }) => {
+  const side = folded ? FOLDED_W : sideW ? `${sideW}px` : wide ? '380px' : '240px';
   return focus ? '1fr' : panelMax ? `${side} 1fr` : [side, '1fr', panelFolded ? FOLDED_W : '680px'].join(' ');
 };
 
@@ -1462,6 +1464,29 @@ function App() {
     } catch {}
   };
   const folded = !menu;
+  // Sidebar width dragged on its edge (px), remembered per browser; null: the default widths. Double click resets it.
+  const [sideW, setSideWState] = useState(() => {
+    try {
+      return Number(localStorage.getItem('sidebar-width')) || null;
+    } catch {
+      return null;
+    }
+  });
+  const setSideW = (w) => {
+    setSideWState(w);
+    try {
+      w ? localStorage.setItem('sidebar-width', w) : localStorage.removeItem('sidebar-width');
+    } catch {}
+  };
+  // Pointer capture keeps the drag on the handle while the pointer crosses the canvas.
+  const dragSide = (e) => {
+    const el = e.currentTarget;
+    const left = el.parentElement.getBoundingClientRect().left;
+    el.setPointerCapture(e.pointerId);
+    const move = (m) => setSideW(Math.round(Math.min(SIDE_MAX, Math.max(SIDE_MIN, m.clientX - left))));
+    el.addEventListener('pointermove', move);
+    el.addEventListener('lostpointercapture', () => el.removeEventListener('pointermove', move), { once: true });
+  };
   const hoverOpen = useRef(null);
   // Opens folded unless the URL names a node (as the effect below keeps it): the canvas has its final width
   // when React Flow first fits the view, which it does once.
@@ -1712,6 +1737,7 @@ function App() {
     clearTimeout(hoverOpen.current);
     setMenu(m);
   };
+  const wide = ['linear', 'history', 'pinned'].includes(menu);
   const toggle = (d) => setHidden((h) => {
     const n = new Set(h);
     n.has(d) ? n.delete(d) : n.add(d);
@@ -1720,7 +1746,7 @@ function App() {
 
   return (
     <div className={['layout', focus && 'focus', folded && 'folded', panelFolded && 'panel-folded', panelMax && 'panel-max'].filter(Boolean).join(' ')}
-      style={{ gridTemplateColumns: columnsOf({ focus, folded, panelFolded, panelMax, wide: ['linear', 'history', 'pinned'].includes(menu) }) }}>
+      style={{ gridTemplateColumns: columnsOf({ focus, folded, panelFolded, panelMax, wide, sideW }) }}>
       <button className={`fold-toggle panel-pin${isPinned ? ' on' : ''}`} title={isPinned ? 'Unpin this node' : 'Pin this node'}
         onClick={togglePin} disabled={!pinned}>📌</button>
       <button className="fold-toggle panel-max-toggle" title="Full screen panel"
@@ -1737,6 +1763,10 @@ function App() {
         } : foldPanel}>
         {panelFolded ? '«' : '»'}
       </button>
+      {!folded && !focus && (
+        <div className="sidebar-resize" title="Drag to resize · double click resets" onPointerDown={dragSide} onDoubleClick={() => setSideW(null)}
+          style={{ left: (sideW ?? (wide ? 380 : 240)) - 3 }} />
+      )}
       <nav className="sidebar">
         <div className="menu">
           {MENUS.map(([m, icon, label]) => (
