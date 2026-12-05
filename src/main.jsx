@@ -1514,6 +1514,25 @@ function App() {
     addEventListener('keydown', esc);
     return () => removeEventListener('keydown', esc);
   }, [panelMax]);
+  // ↑ / ↓ in the panel (or with nothing focused) open the previous / next entry of the sidebar's open list
+  // (History or Pinned) instead of scrolling. Not while typing in a field.
+  useEffect(() => {
+    const step = (e) => {
+      if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target !== document.body && !e.target.closest?.('.panel')) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+      const items = [...document.querySelectorAll('nav.sidebar > ul.history > li')];
+      if (!items.length) return;
+      e.preventDefault();
+      const at = items.findIndex((li) => li.classList.contains('current'));
+      const to = items[at < 0 ? 0 : Math.min(items.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)))];
+      if (to === items[at]) return;
+      to.click();
+      to.scrollIntoView({ block: 'nearest' });
+    };
+    addEventListener('keydown', step);
+    return () => removeEventListener('keydown', step);
+  }, []);
   // Clicking a node (board note or diagram card) brings a folded panel back, even when that node is already
   // selected and the route does not change. A node's own buttons and handles (✕, +, →) leave it folded.
   // An edge selects its relation but leaves a folded panel folded: « opens it, ready to edit.
