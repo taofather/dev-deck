@@ -424,24 +424,39 @@ const go = (docId, pageId, entity) => (location.hash = `/${docId}/${pageId}${ent
 
 // Folder > section > page, from the physical folder layout (src/content, docs/**). No doc level: the folder names it.
 // Only a folder holding several docs prefixes each section with its doc title. The branch holding the current page is open.
+// A doc without sections (no `section` on its pages, or no `pages` at all) lists its pages right under the folder;
+// in a folder of several docs, under its title.
 // Called with no label for the root; each folder calls it again one level deeper.
+const sectionless = (d) => (d.raw && !d.raw.pages) || !d.pages.some((p) => p.section);
 function DiagramTree({ label, docs: inside = docs, level = 0, route }) {
   const deeper = inside.filter((d) => d.dirs.length > level);
   const here = inside.filter((d) => d.dirs.length === level);
+  const links = (d, pages) => pages.map((p) => (
+    <a key={p.id} className={p === route.page ? 'current' : ''}
+      onClick={() => go(d.id, p.id, d === route.doc ? route.entity : null)}>{p.title}</a>
+  ));
   const children = (
     <>
       {[...new Set(deeper.map((d) => d.dirs[level]))].map((f) => (
         <DiagramTree key={f} label={f} docs={deeper.filter((d) => d.dirs[level] === f)} level={level + 1} route={route} />
       ))}
-      {here.flatMap((d) => [...new Set(d.pages.map((p) => p.section))].map((s) => (
-        <details key={`${d.id}/${s}`} className="tree" open={d === route.doc && route.page.section === s}>
-          <summary className="section">{here.length > 1 ? `${d.title} › ${s}` : s}</summary>
-          {d.pages.filter((p) => p.section === s).map((p) => (
-            <a key={p.id} className={p === route.page ? 'current' : ''}
-              onClick={() => go(d.id, p.id, d === route.doc ? route.entity : null)}>{p.title}</a>
-          ))}
-        </details>
-      )))}
+      {here.flatMap((d) => {
+        if (sectionless(d) && here.length === 1) return links(d, d.pages);
+        if (sectionless(d)) {
+          return (
+            <details key={d.id} className="tree" open={d === route.doc}>
+              <summary className="section">{d.title}</summary>
+              {links(d, d.pages)}
+            </details>
+          );
+        }
+        return [...new Set(d.pages.map((p) => p.section))].map((s) => (
+          <details key={`${d.id}/${s}`} className="tree" open={d === route.doc && route.page.section === s}>
+            <summary className="section">{here.length > 1 ? `${d.title} › ${s}` : s}</summary>
+            {links(d, d.pages.filter((p) => p.section === s))}
+          </details>
+        ));
+      })}
     </>
   );
   if (!label) return children;
