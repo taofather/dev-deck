@@ -1,9 +1,8 @@
 // Notes: entities with a `title` (WIP board notes, NOTE- nodes of any diagram). The canvas draws them (main.jsx Card);
-// this file holds what the panel shows for one: NoteAside, its labels, properties and body. Bodies, labels and agent
-// sessions live in the note's page, written by the bridge (note-pages.mjs, /wip/*). Only works under `npm run dev`.
-// Every other node of a diagram has the same page: main.jsx's Panel shows its PageBody and Sessions.
+// this file holds the pieces main.jsx's Panel uses for every node: title, labels, properties, body. Bodies and agent
+// sessions live in the node's page, written by the bridge (note-pages.mjs, /wip/*). Only works under `npm run dev`.
 import { useEffect, useRef, useState } from 'react';
-import { Sessions, markdown } from './Sessions.jsx';
+import { markdown } from './Sessions.jsx';
 import { useMermaid } from './Assertions.jsx';
 
 export const BRIDGE = 'http://127.0.0.1:5182/wip';
@@ -244,101 +243,22 @@ export function PageBody({ note, onSaveBody, isRef, colorOf, onRef }) {
   );
 }
 
-// boards: the other WIP boards ({ file, title }); onMove(file) moves the note there.
-export function NoteAside({ note, file, notes, issues, isRef, colorOf, onRef, onSelect, onSaveBody, onSaveTags, onRename, onReload, onSaveProps, boards = [], onMove, wide }) {
-  // Title: click to rename; Enter or blur saves, Esc cancels. Saved like a rename on the node (board.json + page).
-  const [title, setTitle] = useState(null);
+// A note's title, click to rename: Enter or blur saves, Esc cancels. Saved like a rename on the node (diagram + page).
+export function NoteTitle({ title, onRename }) {
+  const [draft, setDraft] = useState(null);
   const rename = () => {
-    if (title === null) return;
-    const next = title.trim() || 'Untitled';
-    if (next !== note.title) onRename(note.id, next);
-    setTitle(null);
+    if (draft === null) return;
+    const next = draft.trim() || 'Untitled';
+    if (next !== title) onRename(next);
+    setDraft(null);
   };
-  const [saving, setSaving] = useState(null); // a failed move
-  // "+ property" in the label row: each click adds an empty property row (KeyValues addSignal).
-  const [addProp, setAddProp] = useState(0);
-  const [tab, setTab] = useState('sessions');
-  // Another note selected: reset its title edit and move error.
-  useEffect(() => {
-    setSaving(null);
-    setTitle(null);
-    setAddProp(0);
-  }, [note.id]);
-  // Every arrow touching this note: parent and children (from), links out and in. Rotating is on the arrow's own menu.
-  const byId = (id) => notes.find((n) => n.id === id);
-  const rels = [
-    note.from && byId(note.from) && { kind: 'from', source: note.from, target: note.id, other: byId(note.from), label: 'Related to ↑' },
-    ...notes.filter((n) => n.from === note.id).map((n) => ({ kind: 'from', source: note.id, target: n.id, other: n, label: 'Related ↓' })),
-    ...(note.links ?? []).filter(byId).map((t) => ({ kind: 'link', source: note.id, target: t, other: byId(t), label: 'Links to →' })),
-    ...notes.filter((n) => n.links?.includes(note.id)).map((n) => ({ kind: 'link', source: n.id, target: note.id, other: n, label: 'Linked from ←' })),
-  ].filter(Boolean);
-  // Pieces of the aside. Maximized (wide): labels, properties, move and related notes go to a left column; body and sessions are tabs.
-  const head = (
-    <>
-      <div className="badge" style={{ background: 'var(--color-dark-green-600)' }}>WIP note</div>
-      {title !== null ? (
-        <input className="note-aside-title-input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onBlur={onFocusLeft(rename)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') rename();
-            if (e.key === 'Escape') setTitle(null);
-          }} />
-      ) : (
-        <h2 className="note-aside-title" title="Click to rename" onClick={() => setTitle(note.title)}>{note.title}</h2>
-      )}
-      {note.linear && <Status linear={note.linear} state={stateOf(note, issues)} link />}
-    </>
-  );
-  const tags = (
-    <>
-      <Labels key={note.id} labels={labelsOf(note)} onSave={(next) => onSaveTags(note.id, ['wip', ...next])}>
-        {onSaveProps && <button className="label-add" onClick={() => setAddProp((n) => n + 1)}>+ property</button>}
-      </Labels>
-      {onSaveProps && <div className="diagram-editor"><KeyValues key={note.id} pairs={note.props ?? []} addSignal={addProp} onChange={(next) => onSaveProps(note.id, next)} /></div>}
-      {onMove && boards.length > 0 && (
-        <p className="pages-of muted">
-          <select className="focus-toggle" value="" onChange={(e) => {
-            const to = boards.find((b) => b.file === e.target.value);
-            const linked = rels.length ? `\nIts ${rels.length} arrow(s) to notes on this board are removed.` : '';
-            if (to && confirm(`Move "${note.title}" to ${to.title}?${linked}`)) onMove(to.file).catch((err) => setSaving(err.message));
-          }}>
-            <option value="">↪ Move to board…</option>
-            {boards.map((b) => <option key={b.file} value={b.file}>{b.title}</option>)}
-          </select>
-          {saving && <span className="board-error"> {saving}</span>}
-        </p>
-      )}
-    </>
-  );
-  const main = <PageBody note={note} onSaveBody={onSaveBody} isRef={isRef} colorOf={colorOf} onRef={onRef} />;
-  const sessions = <Sessions note={note} file={file} onChanged={onReload} />;
-  const related = rels.length > 0 && (
-    <>
-      <h3>Relations</h3>
-      <ul className="note-rels">
-        {rels.map((r) => (
-          <li key={`${r.kind}:${r.source}>${r.target}`}>
-            <span className="muted">{r.label}</span> <a onClick={() => onSelect(r.other.id)}>{r.other.title}</a>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-  const hint = <p className="muted">Click the title above to rename the note. The body is saved as Markdown in docs/_WIP/board.</p>;
-  return wide ? (
-    <aside className="panel note-wide">
-      <div className="note-side">{tags}{related}</div>
-      <div className="note-main">
-        {head}
-        <div className="menu panel-menu">
-          {[['sessions', '🤖 Agent sessions'], ['note', '📝 Note']].map(([t, label]) => (
-            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{label}</button>
-          ))}
-        </div>
-        {tab === 'note' ? main : sessions}
-        {hint}
-      </div>
-    </aside>
+  return draft !== null ? (
+    <input className="note-aside-title-input" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={onFocusLeft(rename)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') rename();
+        if (e.key === 'Escape') setDraft(null);
+      }} />
   ) : (
-    <aside className="panel">{head}{tags}{main}{sessions}{related}{hint}</aside>
+    <h2 className="note-aside-title" title="Click to rename" onClick={() => setDraft(title)}>{title}</h2>
   );
 }

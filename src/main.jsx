@@ -10,7 +10,7 @@ import { docs, replaceDiagram, diagramDoc } from './content/index.js';
 import { ENVS, ID, NEST_LABEL, NEW_KINDS, OP_STATES, SIDES, isUml, loadDiagram, nextSide, ops, prefixOf, saveDiagram, statusesOf } from './diagram.js';
 
 const POSITIONS = { right: Position.Right, bottom: Position.Bottom, left: Position.Left, top: Position.Top };
-import { BRIDGE as WIP, FROM, KeyValues, Labels, NoteAside, PageBody, Stickies, Status, labelsOf, moveNote, noteMatches, notesOf, stateOf, useDark } from './Note.jsx';
+import { BRIDGE as WIP, FROM, KeyValues, Labels, NoteTitle, PageBody, Stickies, Status, labelsOf, moveNote, noteMatches, notesOf, stateOf, useDark } from './Note.jsx';
 import { CycleIssues } from './Linear.jsx';
 import { Sessions, keyOf, openEntry, rememberVisit, useTimeline } from './Sessions.jsx';
 import { EntityDocs, ResumeModal } from './Resume.jsx';
@@ -876,7 +876,8 @@ const openEntity = (doc, page, id) => {
 };
 
 // Panel editor of a node declared in the open _sdd.json: id, text, why. Remounted per entity (key).
-function EntityEditor({ id, edit }) {
+// labels / onLabels: the node's labels, merged from the diagram and its page by Panel, which also saves both.
+function EntityEditor({ id, edit, labels, onLabels }) {
   const entry = edit.raw.entities?.[id];
   const [draft, setDraft] = useState(() => ({
     id, text: typeof entry === 'string' ? entry : entry?.text ?? '', why: typeof entry === 'object' ? entry?.why ?? '' : '',
@@ -909,7 +910,7 @@ function EntityEditor({ id, edit }) {
   return (
     <section className="diagram-editor" onKeyDown={keys}>
       {/* Labels and status save at once, like board labels; id, text and why save with the button. */}
-      <Labels labels={typeof entry === 'object' ? entry?.tags ?? [] : []} onSave={(tags) => edit.field(id, 'tags', tags)} />
+      <Labels labels={labels} onSave={onLabels} />
       <label>Id <input value={draft.id} onChange={set('id')} /></label>
       {/* Saved on blur. Empty: the kind comes from the id prefix. A kind in a doc's `kinds` sets colour and icon. */}
       <label>Kind <input key={id} defaultValue={typeof entry === 'object' ? entry?.kind ?? '' : ''} placeholder={`${kind} (from the id)`}
@@ -1302,7 +1303,14 @@ function FlowModal({ doc, id, hidden, onPick, onClose }) {
 }
 
 // node: the node's page (note-pages.mjs) { body, page, sessions }; api: noteApi of App (saveBody, reload).
-function Panel({ doc, page, entity, edit, onFlow, node, api }) {
+// One panel for every node, board note or SDD/OPS entity. The note layout: in full screen (wide) fields, labels,
+// properties and navigation sit in a left column, the page and agent sessions are tabs on the right.
+// A node with a `title` is a note: the title is its heading (click to rename); its Id stays editable below.
+// Labels live in the diagram JSON (entity `tags`), copied to the node's page front matter when it has one (/tags).
+function Panel({ doc, page, entity, edit, onFlow, node, api, issues, wide, boards = [], onMove }) {
+  const [tab, setTab] = useState('sessions');
+  const [moveError, setMoveError] = useState(null);
+  useEffect(() => setMoveError(null), [entity]);
   const former = doc.raw?.orchestrator;
   if (!entity) {
     return (
@@ -1313,29 +1321,45 @@ function Panel({ doc, page, entity, edit, onFlow, node, api }) {
     );
   }
   if (entity.includes('~')) return <RelationPanel doc={doc} page={page} rel={entity} edit={edit} />;
-  const editable = edit && edit.raw.entities?.[entity] !== undefined;
+  const entry = edit?.raw.entities?.[entity];
+  const editable = edit && entry !== undefined;
   const dim = dimOf(entity);
+  const title = titleOf(entity);
+  const linear = linearOf(entity);
+  const name = (id) => titleOf(id) ?? id;
   const out = relations.filter(([a]) => a === entity);
   const inc = relations.filter(([, b]) => b === entity);
   const open = (id) => openEntity(doc, page, id);
   const link = (id, label) => (
     <li key={id + label}>
-      <a onClick={() => open(id)} style={{ color: DIMENSIONS[dimOf(id)].color }}>{id}</a>
-      {label && <span className="muted"> · {label}</span>}
+      <a onClick={() => open(id)} style={{ color: DIMENSIONS[dimOf(id)].color }}>{name(id)}</a>
+      {label && label !== FROM && <span className="muted"> · {label}</span>}
     </li>
   );
   const described = entityDocs(entity);
-  return (
-    <aside className="panel">
-      <div className="badge" style={{ background: DIMENSIONS[dim].color }}>{DIMENSIONS[dim].label}</div>
-      <h2>{entity}</h2>
+  // Labels: the diagram's, plus any still only on the page (older board notes). A save writes the diagram, then the page.
+  const labels = [...new Set([...(typeof entry === 'object' ? entry?.tags ?? [] : []), ...labelsOf(node ?? {})])];
+  const saveLabels = (next) => {
+    edit.field(entity, 'tags', next);
+    return node?.page ? api.saveTags(entity, next) : undefined;
+  };
+  const head = (
+    <>
+      <div className="badge" style={{ background: title !== undefined ? DIMENSIONS.note.color : DIMENSIONS[dim].color }}>
+        {title !== undefined ? (page.board ? 'WIP note' : 'Note') : DIMENSIONS[dim].label}
+      </div>
+      {title !== undefined && editable ? <NoteTitle key={entity} title={title} onRename={(t) => api.rename(entity, t)} /> : <h2>{title ?? entity}</h2>}
+      {linear && <Status linear={linear} state={stateOf({ linear }, issues)} link />}
       {onFlow && (
         <div className="flow-buttons">
           <button className="focus-toggle" title="This node with what leads to it and what it leads to" onClick={() => onFlow(entity)}>⇄ Flow</button>
         </div>
       )}
-      {edit && <PagesOf doc={doc} page={page} id={entity} edit={edit} />}
-      {editable && <EntityEditor key={`${entity}#${edit.restored}`} id={entity} edit={edit} />}
+    </>
+  );
+  const fields = (
+    <>
+      {editable && <EntityEditor key={`${entity}#${edit.restored}`} id={entity} edit={edit} labels={labels} onLabels={saveLabels} />}
       {edit && !editable && (
         <p className="muted">
           Declared in another diagram, edit it there.{' '}
@@ -1343,20 +1367,32 @@ function Panel({ doc, page, entity, edit, onFlow, node, api }) {
         </p>
       )}
       {described.length === 0 && !editable && <p>⚠ Not documented yet.</p>}
-      {editable && COMMAND_FIELDS[dimOf(entity)] && (
-        <label className="diagram-editor">{COMMAND_FIELDS[dimOf(entity)].label}
-          <textarea key={entity} rows={4} defaultValue={edit.raw.entities[entity]?.[COMMAND_FIELDS[dimOf(entity)].field] ?? ''}
-            onBlur={(e) => edit.field(entity, COMMAND_FIELDS[dimOf(entity)].field, e.target.value.trim())} />
+      {editable && COMMAND_FIELDS[dim] && (
+        <label className="diagram-editor">{COMMAND_FIELDS[dim].label}
+          <textarea key={entity} rows={4} defaultValue={entry?.[COMMAND_FIELDS[dim].field] ?? ''}
+            onBlur={(e) => edit.field(entity, COMMAND_FIELDS[dim].field, e.target.value.trim())} />
         </label>
       )}
-      {editable && (
-        <>
-          <h3>Page</h3>
-          <PageBody note={{ id: entity, ...node }} onSaveBody={api.saveBody} isRef={isRef} colorOf={colorOf} onRef={open} />
-          <Sessions note={{ id: entity, title: entity, ...node }} file={doc.file} onChanged={api.reload} pinned={former && [former.id]} />
-        </>
+    </>
+  );
+  const nav = (
+    <>
+      {edit && <PagesOf doc={doc} page={page} id={entity} edit={edit} />}
+      {editable && onMove && boards.length > 0 && (
+        <p className="pages-of muted">
+          <select className="focus-toggle" value="" onChange={(e) => {
+            const to = boards.find((x) => x.file === e.target.value);
+            const linked = out.length + inc.length ? `\nIts arrows to nodes on this board are removed.` : '';
+            if (to && confirm(`Move "${name(entity)}" to ${to.title}?${linked}`)) onMove(to.file).catch((err) => setMoveError(err.message));
+          }}>
+            <option value="">↪ Move to board…</option>
+            {boards.map((x) => <option key={x.file} value={x.file}>{x.title}</option>)}
+          </select>
+          {moveError && <span className="board-error"> {moveError}</span>}
+        </p>
       )}
-      <EntityDocs described={described} skip={editable ? edit.file : undefined} />
+      {out.length > 0 && <><h3>Uses ↗</h3><ul>{out.map(([, b, l]) => link(b, l))}</ul></>}
+      {inc.length > 0 && <><h3>Used by ↙</h3><ul>{inc.map(([a, , l]) => link(a, l))}</ul></>}
       <h3>Appears in</h3>
       <ul>
         {appearances(entity).map(({ doc: d, page: p }) => (
@@ -1366,8 +1402,32 @@ function Panel({ doc, page, entity, edit, onFlow, node, api }) {
           </li>
         ))}
       </ul>
-      {out.length > 0 && <><h3>Uses ↗</h3><ul>{out.map(([, b, l]) => link(b, l))}</ul></>}
-      {inc.length > 0 && <><h3>Used by ↙</h3><ul>{inc.map(([a, , l]) => link(a, l))}</ul></>}
+    </>
+  );
+  const pageBody = editable && <PageBody note={{ id: entity, ...node }} onSaveBody={api.saveBody} isRef={isRef} colorOf={colorOf} onRef={open} />;
+  const sessions = editable && <Sessions note={{ id: entity, title: title ?? entity, ...node }} file={doc.file} onChanged={api.reload} pinned={former && [former.id]} />;
+  const docsOf = <EntityDocs described={described} skip={editable ? edit.file : undefined} />;
+  return wide ? (
+    <aside className="panel note-wide">
+      <div className="note-side">{fields}{nav}</div>
+      <div className="note-main">
+        {head}
+        {editable && (
+          <div className="menu panel-menu">
+            {[['sessions', '🤖 Agent sessions'], ['page', '📄 Page']].map(([t, label]) => (
+              <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{label}</button>
+            ))}
+          </div>
+        )}
+        {tab === 'page' ? pageBody : sessions}
+        {docsOf}
+      </div>
+    </aside>
+  ) : (
+    <aside className="panel">
+      {head}{fields}
+      {editable && <h3>Page</h3>}
+      {pageBody}{sessions}{docsOf}{nav}
     </aside>
   );
 }
@@ -1754,11 +1814,9 @@ function App() {
     resection: (from, to) => commit(ops.resection(doc.raw, from, to)),
     place: (section, after) => commit(ops.place(doc.raw, page.id, section, after)),
   };
-  // Notes of this file (all entities on a board; titled ones elsewhere). The route entity is a note, a node or a DSL
-  // ref clicked inside a note.
+  // Notes of this file (all entities on a board; titled ones elsewhere): Linear ids already on the board.
   const notes = doc.file ? notesOf(doc.raw, pages, page.board) : [];
-  const note = notes.find((n) => n.id === entity);
-  // What the note aside writes: title and properties into the diagram (undoable), body and labels into the page.
+  // What the panel writes to a node's page (title copy, body, labels copy); the diagram side goes through edit.
   const noteApi = {
     rename: (id, title) => {
       edit.field(id, 'title', title);
@@ -1766,7 +1824,6 @@ function App() {
     },
     saveBody: (id, body) => putPage('body', { id, body }).then(({ page: url }) => setPages((p) => ({ ...p, [id]: { ...p[id], body, page: url } }))),
     saveTags: (id, tags) => putPage('tags', { id, tags }).then(({ tags: saved }) => setPages((p) => ({ ...p, [id]: { ...p[id], tags: saved } }))),
-    saveProps: (id, props) => edit.field(id, 'props', props),
     reload: () => Promise.all([loadPages(), pullRef.current?.()]),
   };
   // Filled by layouts/diagrams.html from the reactflow-* front matter; absent under `npm run dev:diagrams`.
@@ -1913,22 +1970,14 @@ function App() {
           {next && <a onClick={() => go(doc.id, next.id)}>{next.title} →</a>}
         </footer>
       </main>
-      {note ? (
-        <NoteAside note={note} file={doc.file} notes={notes} issues={issues} wide={panelMax}
-          onReload={noteApi.reload} onRename={noteApi.rename} onSaveTags={noteApi.saveTags} onSaveBody={noteApi.saveBody}
-          isRef={isRef} colorOf={colorOf}
-          onRef={(id) => go(doc.id, page.id, id)} onSelect={(id) => go(doc.id, page.id, id)}
-          onSaveProps={noteApi.saveProps}
-          // Moving between boards is for board notes only (the bridge moves the page between board folders).
-          boards={page.board ? docs.filter((d) => d !== doc && d.pages.some((p) => p.board)) : []}
-          // The note leaves this board: stay here, reloaded, with nothing selected.
-          onMove={page.board ? (to) => moveNote(note.id, to).then(() => {
-            go(doc.id, page.id);
-            return noteApi.reload();
-          }) : undefined} />
-      ) : (
-        <Panel doc={doc} page={page} entity={entity} edit={edit} onFlow={setFlow} node={pages[entity]} api={noteApi} />
-      )}
+      <Panel doc={doc} page={page} entity={entity} edit={edit} onFlow={setFlow} node={pages[entity]} api={noteApi} issues={issues} wide={panelMax}
+        // Moving between boards is for board nodes only (the bridge moves the page between board folders).
+        boards={page.board ? docs.filter((d) => d !== doc && d.pages.some((p) => p.board)) : []}
+        // The node leaves this board: stay here, reloaded, with nothing selected.
+        onMove={page.board ? (to) => moveNote(entity, to).then(() => {
+          go(doc.id, page.id);
+          return noteApi.reload();
+        }) : undefined} />
       {resume && (
         <ResumeModal key={`${doc.id}/${page.id}`} title={page.title} ids={[...new Set(pageGraph(page).nodes.map((n) => n.ref ?? n.id))]}
           docsOf={entityDocs} relations={relations} colorOf={colorOf} onClose={() => setResume(false)} />
