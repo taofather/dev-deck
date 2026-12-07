@@ -1404,9 +1404,11 @@ const MENUS = [['pinned', '📌', 'Pinned'], ['history', '✍️', 'History'], [
 
 // Full screen keeps the sidebar and drops the canvas: sidebar, then the panel.
 // sideW: the width dragged on the sidebar's edge, one for every menu; null keeps the defaults (wide menus 380px).
+// Always three tracks of lengths (sidebar, canvas, panel), so styles.css can animate every change between them.
 const columnsOf = ({ focus, folded, panelFolded, panelMax, wide, sideW }) => {
   const side = folded ? FOLDED_W : sideW ? `${sideW}px` : wide ? '380px' : '240px';
-  return focus ? '1fr' : panelMax ? `${side} 1fr` : [side, '1fr', panelFolded ? FOLDED_W : '680px'].join(' ');
+  if (focus) return '0px minmax(0, 1fr) 0px';
+  return [side, 'minmax(0, 1fr)', panelMax ? `calc(100% - ${side})` : panelFolded ? FOLDED_W : '680px'].join(' ');
 };
 
 // A timeline or pinned entry as a miniature: a node's card (kind colour, title, text, diagram) when the entry points at
@@ -1498,9 +1500,13 @@ function App() {
     const el = e.currentTarget;
     const left = el.parentElement.getBoundingClientRect().left;
     el.setPointerCapture(e.pointerId);
+    el.parentElement.classList.add('resizing'); // no column animation while dragging
     const move = (m) => setSideW(Math.round(Math.min(SIDE_MAX, Math.max(SIDE_MIN, m.clientX - left))));
     el.addEventListener('pointermove', move);
-    el.addEventListener('lostpointercapture', () => el.removeEventListener('pointermove', move), { once: true });
+    el.addEventListener('lostpointercapture', () => {
+      el.removeEventListener('pointermove', move);
+      el.parentElement.classList.remove('resizing');
+    }, { once: true });
   };
   const hoverOpen = useRef(null);
   // Opens folded unless the URL names a node (as the effect below keeps it): the canvas has its final width

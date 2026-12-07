@@ -11,6 +11,13 @@
 .reactflow-app .layout { display: grid; grid-template-columns: 240px 1fr 340px; grid-template-rows: minmax(0, 1fr); height: calc(100vh - var(--hextra-navbar-height, 0px)); }
 /* Column widths are set inline by App (columnsOf in src/main.jsx). */
 .reactflow-app .layout.focus { grid-template-columns: 1fr; }
+/* Fixed tracks (main.jsx columnsOf): fold, unfold, full screen and Focus slide the borders instead of jumping. */
+.reactflow-app .layout { transition: grid-template-columns .25s ease; }
+.reactflow-app .layout.resizing { transition: none; }
+.reactflow-app .layout > .sidebar { grid-column: 1; }
+.reactflow-app .layout > main { grid-column: 2; min-width: 0; }
+.reactflow-app .layout > .panel { grid-column: 3; }
+@media (prefers-reduced-motion: reduce) { .reactflow-app .layout { transition: none; } }
 .reactflow-app .layout.folded > .sidebar { padding: 8px 4px; overflow: hidden; }
 .reactflow-app .layout.folded > .sidebar > :not(.menu) { display: none; }
 .reactflow-app .sidebar .menu, .reactflow-app .panel-menu { display: flex; gap: 4px; margin-bottom: 12px; }
@@ -355,7 +362,7 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 /* ⛶ Full screen panel (App panelMax): the panel alone, content in a centered column. */
 .reactflow-app .fold-toggle.panel-max-toggle { position: absolute; top: 8px; right: 36px; z-index: 5; float: none; }
 .reactflow-app .layout:is(.panel-folded, .focus, .panel-max) > .panel-max-toggle { display: none; }
-.reactflow-app .layout.panel-max > main { display: none; }
+.reactflow-app .layout.panel-max > main { overflow: hidden; visibility: hidden; transition: visibility 0s .25s; } /* squeezed to 0 by the columns, hidden once there */
 .reactflow-app .layout.panel-max > .panel { padding-inline: max(16px, calc((100% - 960px) / 2)); }
 /* Maximized WIP note: wider, labels/properties/move/related notes in a left column. */
 .reactflow-app .layout.panel-max > .panel.note-wide { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 40px; align-items: start; padding-inline: max(16px, calc((100% - 1280px) / 2)); }

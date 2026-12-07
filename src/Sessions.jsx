@@ -270,7 +270,14 @@ export function Sessions({ note, file, onChanged, pinned = [] }) {
   const [copied, setCopied] = useState(null);
   const { chat, setChat, send: post, loadHistory } = useRunChat('wip-chat', note.id, (ev) => (ev.session || ev.done) && onChanged(),
     { file: `wip:${note.id}`, diagram: file, title: note.title });
-  const [input, setInput] = useState('');
+  // The unsent message, per note: kept across remounts (fold, full screen) and note switches.
+  const draftKey = `wip-draft:${note.id}`;
+  const [input, setInputState] = useState(() => loadChat(draftKey) ?? '');
+  useEffect(() => setInputState(loadChat(draftKey) ?? ''), [draftKey]);
+  const setInput = (text) => {
+    setInputState(text);
+    storeChat(draftKey, text);
+  };
 
   useEffect(() => {
     fetch(`${BRIDGE}/wip/sessions`).then((r) => r.json()).then(setCatalog).catch(() => setError('Bridge not running: npm run dev.'));
