@@ -1771,6 +1771,18 @@ function App() {
     clearTimeout(hoverOpen.current);
     setMenu(m);
   };
+  // Ctrl+P / H / B / L open or fold Pinned, History, Browse, Linear. Ctrl only: ⌘P etc. keep the browser's meaning.
+  useEffect(() => {
+    const keys = (e) => {
+      if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+      const m = { p: 'pinned', h: 'history', b: 'browse', l: 'linear' }[e.key.toLowerCase()];
+      if (!m) return;
+      e.preventDefault();
+      setMenu(menu === m ? '' : m);
+    };
+    addEventListener('keydown', keys);
+    return () => removeEventListener('keydown', keys);
+  }, [menu]);
   const wide = ['linear', 'history', 'pinned'].includes(menu);
   const toggle = (d) => setHidden((h) => {
     const n = new Set(h);
