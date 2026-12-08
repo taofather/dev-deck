@@ -365,12 +365,40 @@ html.reactflow-embed .hextra-nav-container { display: none; }
 .reactflow-app .layout.panel-max > main { overflow: hidden; visibility: hidden; transition: visibility 0s .25s; } /* squeezed to 0 by the columns, hidden once there */
 .reactflow-app .layout.panel-max > .panel { padding-inline: max(16px, calc((100% - 960px) / 2)); }
 /* Maximized WIP note: wider, labels/properties/move/related notes in a left column. */
-.reactflow-app .layout.panel-max > .panel.note-wide { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 40px; align-items: start; padding-inline: max(16px, calc((100% - 1280px) / 2)); }
+.reactflow-app .layout.panel-max > .panel.note-wide { display: grid; grid-template-columns: 300px minmax(0, 1fr) auto; column-gap: 40px; align-items: start; padding-inline: max(16px, calc((100% - 1600px) / 2)); }
+/* Third column: the chat's turns (Sessions.jsx ChatLog indexIn), only while a chat is open. */
+.reactflow-app .panel.note-wide .note-turns { position: sticky; top: 0; padding-top: 48px; }
+.reactflow-app .panel.note-wide .note-turns:not(:empty) { width: 300px; }
 .reactflow-app .panel.note-wide .note-side { padding-top: 48px; min-width: 0; }
 .reactflow-app .panel.note-wide .note-side fieldset { min-width: 0; }
 .reactflow-app .panel.note-wide .note-main .panel-menu { margin-top: 16px; }
 .reactflow-app .layout.panel-max .session-log { max-height: max(300px, calc(100vh - 380px)); }
 .reactflow-app .layout.panel-max .session-chat textarea { min-height: 8.5em; }
+/* Turn index (Sessions.jsx ChatLog): one rounded card per request, its number (or mark) in a round badge. */
+.reactflow-app .turn-index { list-style: none; margin: 0; padding: 0 4px 8px 0; display: flex; flex-direction: column; gap: 6px;
+  max-height: calc(100vh - 96px); overflow-y: auto; font-size: 12px; }
+.reactflow-app .turn-index li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px 6px 6px;
+  border: 1px solid var(--color-neutral-200); border-radius: 14px; background: var(--rf-surface); }
+.reactflow-app .turn-index li:hover { border-color: var(--color-neutral-300, #ccc); }
+.reactflow-app .turn-index button { border: 0; background: none; padding: 0 2px; cursor: pointer; font-size: 12px; color: inherit; }
+.reactflow-app .turn-index button:disabled { cursor: default; opacity: .4; }
+.reactflow-app .turn-index .turn-mark { flex: none; width: 22px; height: 22px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--color-neutral-300, #ccc); font-size: 11px; font-weight: 600; }
+.reactflow-app .turn-index .turn-mark:disabled { opacity: 1; }
+.reactflow-app .turn-index li.open { border-color: #93c5fd; }
+.reactflow-app .turn-index li.open .turn-mark { border-color: #3b82f6; color: #3b82f6; }
+.reactflow-app .turn-index li.done { border-color: var(--color-dark-green-600); }
+.reactflow-app .turn-index li.done .turn-mark { background: var(--color-dark-green-600); border-color: var(--color-dark-green-600); color: #fff; }
+.reactflow-app .turn-index li.done .turn-ask { color: var(--color-neutral-500); }
+.reactflow-app .turn-index li.follow { border-color: #f59e0b; }
+.reactflow-app .turn-index li.follow .turn-mark { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+.reactflow-app .turn-index .turn-ask { flex: 1; min-width: 0; cursor: pointer; overflow-wrap: anywhere; }
+.reactflow-app .turn-index .turn-actions { visibility: hidden; }
+.reactflow-app .turn-index li:is(:hover, :focus-within) .turn-actions { visibility: visible; }
+.reactflow-app .turn-index .turn-said { flex-basis: 100%; padding-left: 28px; }
+.reactflow-app .session-log .turn { display: flex; flex-direction: column; gap: 6px; border-radius: 6px; }
+.reactflow-app .session-log .turn.flash { animation: turn-flash 1.5s ease-out; }
+@keyframes turn-flash { from { box-shadow: 0 0 0 3px var(--color-dark-green-600); } to { box-shadow: 0 0 0 3px transparent; } }
 /* Sidebar History (History in main.jsx): the timeline as node miniatures, or a title and URL. */
 .reactflow-app .history { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .reactflow-app .history li { cursor: pointer; border-radius: 6px; }

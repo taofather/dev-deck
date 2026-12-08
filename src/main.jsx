@@ -1309,6 +1309,7 @@ function FlowModal({ doc, id, hidden, onPick, onClose }) {
 // Labels live in the diagram JSON (entity `tags`), copied to the node's page front matter when it has one (/tags).
 function Panel({ doc, page, entity, edit, onFlow, node, api, issues, wide, boards = [], onMove }) {
   const [tab, setTab] = useState('sessions');
+  const [turnSlot, setTurnSlot] = useState(null); // the right column's turn list, filled by the chat (Sessions.jsx ChatLog)
   const [moveError, setMoveError] = useState(null);
   useEffect(() => setMoveError(null), [entity]);
   const former = doc.raw?.orchestrator;
@@ -1405,7 +1406,8 @@ function Panel({ doc, page, entity, edit, onFlow, node, api, issues, wide, board
     </>
   );
   const pageBody = editable && <PageBody note={{ id: entity, ...node }} onSaveBody={api.saveBody} isRef={isRef} colorOf={colorOf} onRef={open} />;
-  const sessions = editable && <Sessions note={{ id: entity, title: title ?? entity, ...node }} file={doc.file} onChanged={api.reload} pinned={former && [former.id]} />;
+  const sessions = editable && <Sessions note={{ id: entity, title: title ?? entity, ...node }} file={doc.file} onChanged={api.reload} pinned={former && [former.id]}
+    indexIn={wide ? turnSlot : null} onAppend={(text) => api.saveBody(entity, node?.body?.trim() ? `${node.body.trimEnd()}\n\n${text}\n` : `${text}\n`)} />;
   const docsOf = <EntityDocs described={described} skip={editable ? edit.file : undefined} />;
   return wide ? (
     <aside className="panel note-wide">
@@ -1422,6 +1424,7 @@ function Panel({ doc, page, entity, edit, onFlow, node, api, issues, wide, board
         {tab === 'page' ? pageBody : sessions}
         {docsOf}
       </div>
+      <div className="note-turns" ref={setTurnSlot} />
     </aside>
   ) : (
     <aside className="panel">

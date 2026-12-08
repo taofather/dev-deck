@@ -4,7 +4,9 @@
 // Recording a session or an agent edit livereloads the page: the open chat lives in sessionStorage and its run
 // is followed again from the last event seen.
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { marked } from 'marked';
+import { turnsOf, withMark } from './turns.js';
 
 // Agent replies render as Markdown. Raw HTML is shown escaped and only http(s)/mailto/relative/anchor URLs
 // become links or images: the agent may echo untrusted content from files or the web.
@@ -127,7 +129,8 @@ export function useRunChat(key, scope, onEvent, bind) {
   });
   const setChat = (next) => setChatState((prev) => {
     const value = typeof next === 'function' ? next(prev) : next;
-    storeChat(key, value);
+    // A named session reloads its history from the bridge on open: only its tail needs to be stored.
+    storeChat(key, value?.session ? { ...value, log: value.log.slice(-50) } : value);
     return value;
   });
   // Another scope: its own chat, if the stored one belongs to it.
@@ -215,9 +218,16 @@ export function useRunChat(key, scope, onEvent, bind) {
   return { chat, setChat, send, loadHistory };
 }
 
+// Turn marks per session (turns.js withMark), in this browser.
+const TURNS = 'wip-turns';
+const MARKS = [undefined, 'open', 'done', 'follow'];
+const MARK_ICON = { open: '○', done: '✓', follow: '⚑' };
+
 // The conversation itself: log, input and the "running" state. Shared by node sessions and the page agent.
 // name: the session's title (its /rename or AI title), its first chars shown after the id.
-export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose, name }) {
+// indexIn: a DOM node (the full-screen panel's right column) where the turns are listed: jump, mark, re-ask, copy,
+// and onToNote(markdown) → Promise.
+export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose, name, onToNote, indexIn }) {
   // Opens on the latest message, and follows new output only while the reader is at the bottom: scrolled up stays put.
   const log = useRef(null);
   const pinned = useRef(true);
@@ -231,6 +241,41 @@ export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose, nam
     const el = e.currentTarget;
     pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
   };
+  const box = useRef(null);
+  const turns = turnsOf(chat.log);
+  const [allMarks, setAllMarks] = useState(() => loadChat(TURNS) ?? {});
+  const marks = (chat.session && allMarks[chat.session]?.marks) || {};
+  const setMark = (n, mark) => {
+    const next = withMark(loadChat(TURNS) ?? {}, chat.session, n, mark);
+    storeChat(TURNS, next);
+    setAllMarks(next);
+  };
+  const [flash, setFlash] = useState(null);
+  const [said, setSaid] = useState({}); // { [n]: a short result shown on the bullet }
+  const say = (n, text) => {
+    setSaid((s) => ({ ...s, [n]: text }));
+    setTimeout(() => setSaid(({ [n]: _, ...s }) => s), 1500);
+  };
+  const jump = (n) => {
+    const el = log.current?.querySelector(`[data-turn="${n}"]`);
+    if (!el) return;
+    log.current.scrollBy({ top: el.getBoundingClientRect().top - log.current.getBoundingClientRect().top, behavior: 'smooth' });
+    setFlash(n);
+    setTimeout(() => setFlash((f) => (f === n ? null : f)), 1500);
+  };
+  const reask = (t) => {
+    setInput(t.ask);
+    box.current?.focus();
+  };
+  const copyTurn = (t) => navigator.clipboard.writeText(t.agentText).then(() => say(t.n, 'Copied'), (e) => say(t.n, `✗ ${e.message}`));
+  const toNote = (t) => {
+    const ask = (t.ask ?? '').replace(/\s+/g, ' ').slice(0, 80);
+    const from = [`> 🤖 ${ask}`, chat.session && `session ${short(chat.session)}`, `turn ${t.n}`].filter(Boolean).join(' · ');
+    Promise.resolve(onToNote(`${from}\n\n${t.agentText}`)).then(() => {
+      if (chat.session) setMark(t.n, 'done');
+      say(t.n, 'Added to note');
+    }, (e) => say(t.n, `✗ ${e.message}`));
+  };
   // The last question stays in sight while its answer scrolls: 4 lines, clamped in CSS.
   const asked = chat.log.findLast(([role]) => role === 'user')?.[1];
   const title = name?.length > 32 ? `${name.slice(0, 32)}…` : name;
@@ -241,14 +286,44 @@ export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose, nam
         {chat.run && <span className="muted"> · running…</span>}
         {onClose && <button className="focus-toggle" onClick={onClose}>✕</button>}
       </div>
+      {indexIn && turns.length > 0 && createPortal(
+        <ol className="turn-index">
+          {turns.map((t, i) => {
+            const mark = marks[t.n];
+            const running = chat.run && i === turns.length - 1;
+            return (
+              <li key={t.n} className={mark ?? ''}>
+                <button className="turn-mark" disabled={!chat.session} title={mark ?? 'Mark: open → done → follow-up'}
+                  onClick={() => setMark(t.n, MARKS[(MARKS.indexOf(mark) + 1) % MARKS.length])}>{MARK_ICON[mark] ?? t.n}</button>
+                <a className="turn-ask" title={t.ask ?? ''} onClick={() => jump(t.n)}>
+                  {t.ask ? (t.ask.length > 60 ? `${t.ask.slice(0, 60)}…` : t.ask) : <em>Before the first request</em>}
+                </a>
+                <span className="turn-state muted">
+                  {running ? '…' : `${t.agentText ? '✓' : ''}${t.error ? '✗' : ''}${t.tools ? ` 🔧${t.tools}` : ''}`}
+                </span>
+                <span className="turn-actions">
+                  {onSend && t.ask && <button disabled={!!chat.run} title="Ask again (fills the input)" onClick={() => reask(t)}>↻</button>}
+                  {t.agentText && <button title="Copy the answer" onClick={() => copyTurn(t)}>📋</button>}
+                  {onToNote && t.agentText && <button title="Append the answer to this node's page" onClick={() => toNote(t)}>→📄</button>}
+                </span>
+                {said[t.n] && <div className="turn-said muted">{said[t.n]}</div>}
+              </li>
+            );
+          })}
+        </ol>, indexIn,
+      )}
       {asked && <div className="session-asked" title={asked}>{asked}</div>}
       <div className="session-log" ref={log} onScroll={onScroll}>
-        {chat.log.map(([role, text], i) => (role === 'agent'
-          ? <div key={i} className="msg agent md" dangerouslySetInnerHTML={markdown(text)} />
-          : <div key={i} className={`msg ${role}`}>{role === 'tool' ? `🔧 ${text}` : text}</div>))}
+        {turns.map((t) => (
+          <div key={t.n} className={`turn${flash === t.n ? ' flash' : ''}`} data-turn={t.n}>
+            {chat.log.slice(t.start, t.end + 1).map(([role, text], j) => (role === 'agent'
+              ? <div key={j} className="msg agent md" dangerouslySetInnerHTML={markdown(text)} />
+              : <div key={j} className={`msg ${role}`}>{role === 'tool' ? `🔧 ${text}` : text}</div>))}
+          </div>
+        ))}
         {!chat.log.length && <p className="muted">{chat.session ? 'Loading history…' : emptyHint}</p>}
       </div>
-      {onSend && <textarea rows={3} value={input} disabled={!!chat.run} placeholder="Message the agent (Enter to send, Shift+Enter for a new line)"
+      {onSend && <textarea ref={box} rows={3} value={input} disabled={!!chat.run} placeholder="Message the agent (Enter to send, Shift+Enter for a new line)"
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
@@ -263,7 +338,8 @@ export function ChatLog({ chat, input, setInput, onSend, emptyHint, onClose, nam
 
 // onChanged: reload the board notes, a session was recorded on the page. file: the diagram holding the note.
 // pinned: session ids offered first in Attach existing, even when older than the catalog (a diagram's former orchestrator).
-export function Sessions({ note, file, onChanged, pinned = [] }) {
+// onAppend(markdown): adds a turn's answer to the node's page (→📄 in the turn list).
+export function Sessions({ note, file, onChanged, pinned = [], onAppend, indexIn }) {
   const [catalog, setCatalog] = useState(null); // { root, agent, sessions } from AGENT_ROOT
   const [error, setError] = useState(null);
   const [picking, setPicking] = useState(false);
@@ -347,7 +423,7 @@ export function Sessions({ note, file, onChanged, pinned = [] }) {
         </ul>
       )}
       {chat && (
-        <ChatLog chat={chat} input={input} setInput={setInput} onSend={send} onClose={() => setChat(null)}
+        <ChatLog chat={chat} input={input} setInput={setInput} onSend={send} onClose={() => setChat(null)} onToNote={onAppend} indexIn={indexIn}
           name={note.sessions?.find((s) => s.id === chat.session)?.name ?? catalog?.sessions.find((s) => s.id === chat.session)?.title}
           emptyHint={`Runs in ${catalog?.root ?? 'AGENT_ROOT'} with ${catalog?.agent?.label ?? 'the agent'}. The first message starts the session.`} />
       )}
